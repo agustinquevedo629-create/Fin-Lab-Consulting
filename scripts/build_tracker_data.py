@@ -1,9 +1,13 @@
 """Genera tracker/data.js para el prototipo del tracker comercial (diciembre 2026).
 
 Fuentes (copiadas a mano al 21 dic 2026, ver CONTEXTO.md):
-- $TRACKER_DATA_DIR/cierres.txt  : hoja "Producción de Cierres" del tracker comercial (Google Sheets)
-- $TRACKER_DATA_DIR/pre.txt      : hoja "Pre-callings"
-- $TRACKER_DATA_DIR/piezas.csv   : Planificador de Contenido Corto (export de Notion) con ángulo propuesto
+- $TRACKER_D/cierres.txt  : hoja "Producción de Cierres" del tracker comercial (Google Sheets)
+- $TRACKER_D/pre.txt      : hoja "Pre-callings"
+- $TRACKER_D/piezas.csv   : Planificador de Contenido Corto (export de Notion) con ángulo propuesto
+- $TRACKER_DATA_DIR/sheet_ventas.json : foto de todas las hojas de ventas del tracker comercial (dashboards,
+  registros diario/semanal/mensual, producción inbound/outbound, pre-callings, pendientes, seguimientos,
+  oportunidades, cuentas por cobrar)
+- $TRACKER_DATA_DIR/notion_planificador.csv : export del Planificador de Contenido Corto (métricas Alc/Vis/Int en Notas)
 - Atribución por pieza y origen de ventas: "Reporte comercial de embudo completo" (1 al 18 dic)
 Los nombres se publican solo con iniciales.
 """
@@ -11,7 +15,7 @@ import csv, json, os, re, unicodedata, collections
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 # Los datos crudos (con nombres) NO van al repo: viven en la carpeta del proyecto.
-D = os.environ.get("TRACKER_DATA_DIR", "/mnt/project-files/tracker-comercial/datos")
+D = os.environ.get("TRACKER_D", "/mnt/project-files/tracker-comercial/datos")
 
 def ini(nombre):
     n = re.sub(r"^(Dra?\.?|Lcdo/Insp\.)\s+", "", nombre.strip())
@@ -131,6 +135,83 @@ pre_tot = dict(agendados=len(pre), con_asistencia=sum(1 for p in pre if p["asist
 
 objeciones = collections.Counter(r["objecion"] for r in recorrido if r["objecion"] and r["asistio"] and r["cash"] == 0)
 
+
+# ---- Ventas: todas las estadísticas del tracker comercial (Google Sheets) ----
+# sheet_ventas.json es una foto de las hojas del tracker (Dashboard General, registros, producción,
+# pre-callings, pendientes, seguimientos, oportunidades, cuentas por cobrar). Los clientes salen solo con iniciales.
+SV = json.load(open(os.path.join(D, "sheet_ventas.json"), encoding="utf-8"))
+for d in SV["pendientes"]["detalle"]:
+    d[1] = ini(d[1])
+cobrar = []
+for c in SV["cobrar"]:
+    cobrar.append(dict(cliente=ini(c[0]), programa=c[1], revenue=c[2], cash=c[3], saldo=c[2] - c[3], proxima=c[4], estado=c[5]))
+SV["cobrar"] = cobrar
+def suma_por_setter(rows, campos):
+    out = collections.OrderedDict()
+    for r in rows:
+        t = out.setdefault(r[1], [0] * len(campos))
+        for i in range(len(campos)):
+            t[i] += r[2 + i]
+    return [dict(setter=k, **dict(zip(campos, v))) for k, v in out.items()]
+SV["outbound_setter"] = suma_por_setter(SV["outbound"], ["llamadas", "mensajes", "respuestas", "conv", "propuestas", "agendas"])
+SV["inbound_setter"] = suma_por_setter(SV["inbound"], ["leads", "respuestas", "conv", "propuestas", "agendas", "seguimientos", "seg_resp", "seg_conv", "seg_prop", "seg_agendas"])
+del SV["outbound"], SV["inbound"]
+
+# ---- Marketing: métricas por pieza del Planificador de Notion (Notas: "20/12 · Alc · Vis · Int") ----
+ang_por_link = {}
+for p in piezas:
+    if p.get("Link"):
+        ang_por_link[p["Link"].strip()] = p.get("Ángulo corregido (completar solo si está mal)") or p["Código"]
+def metrica(notas, clave):
+    m = re.search(clave + r"\s+([\d.]+)", notas)
+    return int(m.group(1).replace(".", "")) if m else None
+mk = []
+with open(os.path.join(D, "notion_planificador.csv"), encoding="utf-8-sig") as f:
+    for x in csv.DictReader(f):
+        fe = x["Fecha"]
+        if not fe.endswith("/12/2026"):
+            continue
+        d, mth, y = fe.split("/")
+        et = [e.strip() for e in x["Etiqueta"].split("·")]
+        red = et[0] if et and et[0] else "Sin red"
+        cuenta = et[1] if len(et) > 1 else ""
+        notas = x["Notas"]
+        mk.append(dict(fecha=f"{y}-{mth}-{d}", red=red, cuenta=cuenta, formato=x["Formato"] or "Sin formato", tema=x["Tema - Estructura del Video"][:90],
+                       url=x["Video"].strip(), alc=metrica(notas, "Alc"), vis=metrica(notas, "Vis"), int=metrica(notas, "Int"),
+                       cruzada="cruzada" in notas, angulo=ang_por_link.get(x["Video"].strip(), "")))
+def mediana(v):
+    v = sorted(v); n = len(v)
+    return 0 if not n else (v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2)
+grupo = collections.defaultdict(list)
+for p in mk:
+    if p["vis"] is not None:
+        grupo[(p["red"], p["cuenta"])].append(p["vis"])
+for p in mk:
+    med = mediana(grupo.get((p["red"], p["cuenta"]), []))
+    p["mult"] = round(p["vis"] / med, 1) if p["vis"] is not None and med else None
+def agrupar(clave):
+    g = collections.OrderedDict()
+    for p in sorted(mk, key=lambda p: clave(p)):
+        k = clave(p); t = g.setdefault(k, dict(nombre=k, piezas=0, medidas=0, vis=0, alc=0, int=0, _v=[]))
+        t["piezas"] += 1
+        if p["vis"] is not None:
+            t["medidas"] += 1; t["vis"] += p["vis"]; t["_v"].append(p["vis"])
+        t["alc"] += p["alc"] or 0; t["int"] += p["int"] or 0
+    out = []
+    for t in g.values():
+        t["mediana"] = mediana(t.pop("_v")); out.append(t)
+    return sorted(out, key=lambda t: -t["vis"])
+import datetime
+def lunes(iso):
+    dt = datetime.date.fromisoformat(iso); return (dt - datetime.timedelta(days=dt.weekday())).isoformat()
+marketing = dict(
+    corte_metricas="20/12/2026", piezas=sorted(mk, key=lambda p: (p["fecha"], p["red"])),
+    por_cuenta=agrupar(lambda p: f"{p['red']} · {p['cuenta']}" if p["cuenta"] else p["red"]),
+    por_formato=agrupar(lambda p: p["formato"]),
+    por_semana=sorted(agrupar(lambda p: lunes(p["fecha"])), key=lambda t: t["nombre"]),
+    por_angulo=[dict(t, nombre=f"{t['nombre']} · {ang_nombre(t['nombre'])}" if t["nombre"].startswith("A") else (t["nombre"] or "Sin ángulo"))
+                for t in agrupar(lambda p: p["angulo"])])
+
 DATA = dict(
   corte="21 de diciembre de 2026", meta=40000,
   metas=dict(asistencia=60, oferta=90, cierre=[40, 50], cobrado=80),
@@ -141,7 +222,8 @@ DATA = dict(
                    dict(periodo="11 al 18 dic · Instagram y pre-callings", leads=1461, resp=780, conv=391, agendas=21, asistieron=11, ventas=5, cash=7561, atribuible=48)],
   contenido=contenido, angulos=angulos, fuera_matriz=fuera_matriz, piezas_dic=len(piezas),
   origen_ventas=[["Reel orgánico \"Broker\"", 1, 4000], ["Anuncios", 2, 4500], ["DM / WhatsApp orgánico sin pieza", 2, 1561], ["Carlos IA (correo de diagnóstico)", 1, 500], ["Cold calling", 1, 27]],
-  recorrido=recorrido, kpis=kpis, setters=setters, pre=pre_tot, objeciones=objeciones.most_common())
+  recorrido=recorrido, kpis=kpis, setters=setters, pre=pre_tot, objeciones=objeciones.most_common(),
+  ventas=SV, marketing=marketing)
 with open(os.path.join(ROOT, "tracker", "data.js"), "w", encoding="utf-8") as f:
     f.write("// Generado por scripts/build_tracker_data.py. No editar a mano.\nwindow.DATA = ")
     json.dump(DATA, f, ensure_ascii=False, indent=1)

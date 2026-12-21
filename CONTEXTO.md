@@ -11,7 +11,7 @@ Proyecto recién arrancado. Objetivo general: sistemas y trackers para Fin Lab C
 | Pieza | Estado |
 |---|---|
 | Sitio web | Solo un `index.html` provisional ("sitio en construcción"), publicado en Vercel. |
-| Tracker comercial (prototipo) | Página web estática en `/tracker/` con datos de diciembre 2026: contenido y ángulos que venden, recorrido de cada cliente y embudo del equipo contra metas. Es un prototipo para mostrar al dueño; datos congelados, sin conexión en vivo. |
+| Tracker comercial (prototipo) | Página web estática en `/tracker/` con datos de diciembre 2026 y 4 pestañas: **Ventas** (todas las estadísticas de todas las hojas del tracker comercial: dashboard general, embudo y conversiones, closers, setters con todas sus métricas, tipo de lead y profesión, objeciones, registros diario/semanal/mensual, producción inbound/outbound, pre-callings, oportunidades, seguimientos, cierres pendientes, cuentas por cobrar), **Marketing** (piezas publicadas con vistas/alcance/interacciones de Notion, semana a semana, por cuenta, formato y ángulo, multiplicador contra la mediana de la cuenta, embudo de leads de GoHighLevel), **Contenido que vende** (atribución pieza/ángulo → agendas y ventas) y **Recorrido de cada cliente**. Es un prototipo para mostrar al dueño; datos congelados, sin conexión en vivo. |
 | Trackers en Google Sheets | El equipo sigue usando su tracker comercial de Google Sheets (no está en este repo). |
 | Scripts de Apps Script | Aún no creados. Entorno local listo (ver §3). |
 
@@ -34,7 +34,7 @@ Proyecto recién arrancado. Objetivo general: sistemas y trackers para Fin Lab C
 | Sitio publicado | Vercel, plan Hobby, equipo `agustin-quevedo`, proyecto `fin-lab-consulting` → https://fin-lab-consulting.vercel.app |
 | Google Sheets / Apps Script / Drive | Cuenta de Google del dueño (la misma conectada a Claude con el conector de Drive/Docs/Sheets) |
 | Entorno local | Mac (MacBook Air) de Agustín, carpeta `~/Fin Lab Consulting` |
-| Datos crudos del tracker | Carpeta compartida del proyecto en Claude: `tracker-comercial/datos/` (cierres.txt, pre.txt, piezas.csv, angulos.csv). Tienen nombres reales: no subir al repo. |
+| Datos crudos del tracker | Carpeta compartida del proyecto en Claude: `tracker-comercial/datos/` (cierres.txt, pre.txt, piezas.csv, angulos.csv, sheet_ventas.json = foto de todas las hojas de ventas del Sheet, notion_planificador.csv = export del Planificador con métricas en Notas). Tienen nombres reales: no subir al repo. |
 | Tracker comercial del equipo | Google Sheets "Tracker Comercial Diciembre 2026" (cuenta de la empresa, copia compartida con Agustín). |
 | Calendario de contenido y Matriz de Ángulos | Notion de Fin Lab ("FIN LAB | Calendario Estratégico de Contenido"). |
 | Leads, conversaciones y agendas | GoHighLevel de la empresa (Agustín no es admin). |
@@ -49,6 +49,8 @@ Proyecto recién arrancado. Objetivo general: sistemas y trackers para Fin Lab C
 - **Códigos de verificación** (Vercel, GitHub, etc.): los escribe Agustín, nunca Claude.
 
 ## 4. Decisiones tomadas
+
+- (21 dic) El panel muestra TODAS las estadísticas de ventas y de marketing, no solo los KPIs principales. Multiplicador de una pieza = vistas / mediana de vistas de su misma cuenta (definición del SOP). Ventas en el panel salen de una foto del Sheet; para que se actualice solo hará falta leer el Sheet por API (cuenta de la empresa).
 
 | Fecha | Decisión | Motivo |
 |---|---|---|
@@ -83,6 +85,7 @@ Documentar aquí el `scriptId` de cada proyecto y la hoja a la que está ligado.
 ## 6. Pendientes / próximos pasos
 
 - Tracker comercial: Agustín revisa los ángulos propuestos y lo muestra al dueño. Para la versión final: conectar GoHighLevel y Notion con cuentas de la empresa (API de solo lectura), una palabra clave única por pieza, y evaluar hacer privado el repo o proteger la URL.
+- Tracker de contenido (SOP Evolve): falta seguidores nuevos y skip rate (API de Instagram vía app de Meta, con la cuenta de la empresa), leads por pieza para todas las piezas y guardar histórico semanal propio desde el día 1. Las métricas de Notion se cargan a mano en Notas ("20/12 · Alc · Vis · Int").
 - Reemplazar el `index.html` provisional por el sitio real.
 
 ---
