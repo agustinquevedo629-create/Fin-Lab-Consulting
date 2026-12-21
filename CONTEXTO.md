@@ -23,6 +23,10 @@ Proyecto recién arrancado. Objetivo general: sistemas y trackers para Fin Lab C
 | `index.html` | Página provisional del sitio. |
 | `tracker/index.html` | Prototipo del tracker comercial (HTML + JS sin dependencias). |
 | `tracker/data.js` | Datos del prototipo, generados por el script. No editar a mano. |
+| `api/ventas.js` + `api/_parse.js` | Función de Vercel `GET /api/ventas`: llama al Apps Script del Sheet, busca cada número por su etiqueta y devuelve las ventas en vivo (clientes en iniciales). El panel la consulta al abrir y cada 2 minutos; si falla, muestra la foto de `data.js`. |
+| `apps-script/tracker-api/Code.gs` | Apps Script que se pega en el Google Sheet (Extensiones > Apps Script) y se publica como aplicación web; devuelve las hojas en JSON solo con el token. |
+| `middleware.js` | Contraseña (Basic Auth) para `/tracker` y `/api` cuando existe `PANEL_PASSWORD` en Vercel. |
+| `package.json` | Solo marca el proyecto como módulos ES; no hay dependencias ni build. |
 | `scripts/build_tracker_data.py` | Arma `tracker/data.js` a partir de los datos crudos (con nombres) que viven FUERA del repo. |
 | `CONTEXTO.md` | Este archivo: memoria del proyecto. |
 | `CLAUDE.md` | Indica a Claude que lea y actualice este archivo. |
@@ -50,6 +54,7 @@ Proyecto recién arrancado. Objetivo general: sistemas y trackers para Fin Lab C
 
 ## 4. Decisiones tomadas
 
+- (21 dic) Tiempo real de ventas: Apps Script publicado como web app con token (no hace falta Google Cloud ni cuenta de servicio) + función de Vercel que lo lee; contraseña con middleware. Se eligió Apps Script porque Agustín ya tiene cuenta de Google y no es admin de nada de la empresa. Para el uso real, el script va en el Sheet que edita el equipo, no en la copia.
 - (21 dic) Se quitó la sección "Indicadores contra las metas" de Ventas (a Agustín no le gustaba). Se agregaron gráficos SVG/HTML propios, sin librerías (funciones `hbars`, `cols`, `linea` en `tracker/index.html`, tooltip al pasar el mouse), en Ventas y Marketing. Objetivo siguiente: datos en tiempo real (ver §6).
 
 - (21 dic) El panel muestra TODAS las estadísticas de ventas y de marketing, no solo los KPIs principales. Multiplicador de una pieza = vistas / mediana de vistas de su misma cuenta (definición del SOP). Ventas en el panel salen de una foto del Sheet; para que se actualice solo hará falta leer el Sheet por API (cuenta de la empresa).
@@ -75,6 +80,13 @@ Proyecto recién arrancado. Objetivo general: sistemas y trackers para Fin Lab C
 - No hay paso de build: es HTML estático. Si se agrega un framework, documentar aquí el comando de build.
 - Tracker: https://fin-lab-consulting.vercel.app/tracker/
 - Para actualizar sus datos: actualizar los archivos de `tracker-comercial/datos/`, correr `python3 scripts/build_tracker_data.py` (o con `TRACKER_DATA_DIR=<carpeta>`), y subir el `tracker/data.js` nuevo.
+
+### Ventas en vivo (paso 1 del tiempo real)
+1. En el Google Sheet del tracker: Extensiones > Apps Script, pegar `apps-script/tracker-api/Code.gs`, ejecutar `crearToken` y copiar el token del registro.
+2. Implementar > Nueva implementación > Aplicación web (ejecutar como yo, acceso: cualquier usuario). Copiar la URL.
+3. Vercel > proyecto > Settings > Environment Variables: `APPS_SCRIPT_URL`, `APPS_SCRIPT_TOKEN`, `PANEL_PASSWORD` (y opcional `PANEL_USER`, por defecto `finlab`). Volver a desplegar.
+4. Al abrir el tracker pide usuario y contraseña; arriba dice "En vivo" con la hora de la última lectura.
+Si se agrega una hoja nueva o se cambia el texto de una etiqueta del Sheet, revisar `api/_parse.js`.
 
 ### Apps Script (cuando exista)
 Desde el Mac, en la carpeta del script:

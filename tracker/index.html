@@ -253,13 +253,7 @@
   const rowsObj = D.objeciones.map(o => `<tr><td>${esc(o[0])}</td><td class="n">${o[1]}</td></tr>`).join('');
   const conf = k.asistencia_confirmadas, noc = k.asistencia_no_confirmadas;
   $('#embudo').innerHTML = `
-    <h2>Avance contra la meta del mes</h2>
-    <div class="kpis">
-      ${kpi(usd(k.cash), 'Cash collected', `${pct(k.cash, D.meta)}% de ${usd(D.meta)}`, '')}
-      ${kpi(usd(k.revenue), 'Revenue vendido', `${k.ventas} ventas`, '')}
-      ${kpi(usd(k.revenue - k.cash), 'Pendiente de cobro', 'cuotas por cobrar', '')}
-    </div>
-    <div class="progress" aria-label="Avance de la meta"><div style="width:${Math.min(100, pct(k.cash, D.meta))}%"></div></div>
+    <div id="avance"></div>
 
     <h2>Embudo completo: de lead a venta</h2>
     <div class="card"><table class="funnel"><tbody>${rowsF}</tbody></table>
@@ -276,16 +270,27 @@
     <div id="ventas-todo"></div>`;
 
   // ---------- Ventas: todas las hojas del tracker comercial ----------
-  const V = D.ventas;
   const p1 = v => (v == null ? '—' : (Math.round(v * 10) / 10).toLocaleString('es-AR') + '%');
   const tabla = (heads, rows, foot) => `<div class="card"><table><thead><tr>${heads.map((h, i) => `<th class="${i ? 'n' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${i ? 'n' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>${foot ? `<p class="small">${foot}</p>` : ''}</div>`;
+  const fdia = iso => { const [y, mm, dd] = iso.split('-'); return `${+dd}/${+mm}`; };
+  let V = D.ventas;
+  function renderVentas() {
+  const dv = V.dashboard;
+  $('#avance').innerHTML = `
+    <h2>Avance contra la meta del mes</h2>
+    <p class="small" id="estado-datos">${V.actualizado ? `<b class="ok">● En vivo</b> desde el Google Sheet · actualizado ${esc(new Date(V.actualizado).toLocaleString('es-AR', {day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false}))} · se refresca cada 2 minutos` : `Foto del Google Sheet al ${esc(D.corte)}`}</p>
+    <div class="kpis">
+      ${kpi(usd(dv.cash), 'Cash collected', `${pct(dv.cash, dv.meta)}% de ${usd(dv.meta)}`, '')}
+      ${kpi(usd(dv.revenue), 'Revenue vendido', `${dv.cierres} ventas`, '')}
+      ${kpi(usd(dv.revenue - dv.cash), 'Pendiente de cobro', 'cuotas por cobrar', '')}
+    </div>
+    <div class="progress" aria-label="Avance de la meta"><div style="width:${Math.min(100, pct(dv.cash, dv.meta))}%"></div></div>`;
   const dg = V.dashboard;
   const metaDe = {'Asistencia': m.asistencia, 'Ofertas sobre asistidas': m.oferta, 'Cierre sobre asistidas': m.cierre[0]};
   const maxE = V.embudo[0][1];
   const S = V.setters;
   const filaS = (l, f) => [l, ...S.map(f)];
   const diario = V.diario.filter(d => d.slice(1).some(x => x));
-  const fdia = iso => { const [y, mm, dd] = iso.split('-'); return `${+dd}/${+mm}`; };
   const totCob = V.cobrar.reduce((a, c) => ({rev: a.rev + c.revenue, cash: a.cash + c.cash}), {rev: 0, cash: 0});
   const op = V.oportunidades, sg = V.seguimientos, pc = V.precallings.total, pe = V.pendientes;
   const totObj = V.objeciones.reduce((a, o) => a + o[1], 0);
@@ -295,7 +300,7 @@
   const pctF = v => p1(v);
   $('#ventas-todo').innerHTML = `
     <h2>Dashboard general del tracker comercial</h2>
-    <p class="lead">Todos los números de la hoja "Dashboard General" de diciembre. Cuentan las 45 agendas totales del mes (el recorrido de arriba usa solo las ${k.agendas} con asistencia cargada).</p>
+    <p class="lead">Todos los números de la hoja "Dashboard General" de ${esc(V.mes || "diciembre 2026")}. Cuentan las ${dg.agendas} agendas totales del mes (el recorrido de arriba usa solo las ${k.agendas} con asistencia cargada).</p>
     <div class="kpis">
       ${kpi(usd(dg.cash), 'Cash collected', `${p1(dg.cash * 100 / dg.meta)} de ${usd(dg.meta)} · faltan ${usd(dg.meta - dg.cash)}`, '')}
       ${kpi(usd(dg.revenue), 'Revenue', `${dg.cierres} cierres`, '')}
@@ -419,7 +424,7 @@
     ${hbars([['Calientes', pe.calientes], ['Tibios', pe.tibios], ['Fríos', pe.frios]], {title: 'Cierres pendientes por temperatura'})}
     ${tabla(['Closer', 'Lead', 'Última sesión', 'Programa', 'Cash posible', 'Temperatura', 'Objeción', 'Estado'],
       pe.detalle.map(d => [esc(d[0]), esc(d[1]), d[2] ? fecha(d[2]) : '', esc(d[3]), usd(d[4]), esc(d[5]), esc(d[6]), esc(d[7] || 'sin estado')]),
-      'Leads de sesiones de agosto a octubre que siguen abiertos. Clientes con iniciales.')}
+      'Leads de sesiones anteriores que siguen abiertos. Clientes con iniciales.')}
 
     <h2>Cuentas por cobrar (cuotas)</h2>
     ${hbars(V.cobrar.filter(c => c.saldo).sort((a, b) => b.saldo - a.saldo).map(c => [c.cliente, c.saldo]), {title: 'Saldo pendiente por cliente', fmt: usd})}
@@ -429,6 +434,20 @@
 
     <h2>Hojas sin datos todavía</h2>
     <div class="note">Webinars de diciembre (${V.webinars.cargados} webinars creados, sin fecha ni asistentes), Gestión de referidos (${V.referidos} referidos), Productividad por bloque horario de cada setter y Strikes: las hojas existen pero están vacías. Aparecen acá apenas el equipo las cargue.</div>`;
+
+  }
+  renderVentas();
+  // Datos en vivo: si /api/ventas responde (Google Sheet vía Apps Script), reemplaza la foto y se refresca cada 2 minutos.
+  async function cargarEnVivo() {
+    try {
+      const r = await fetch('/api/ventas', {cache: 'no-store'});
+      if (!r.ok) return;
+      const nuevo = await r.json();
+      if (!nuevo || !nuevo.dashboard) return;
+      V = nuevo; renderVentas();
+    } catch (e) { /* sin conexión en vivo: queda la foto */ }
+  }
+  if (location.protocol !== 'file:') { cargarEnVivo(); setInterval(cargarEnVivo, 120000); }
 
   // ---------- Marketing ----------
   const MK = D.marketing;
