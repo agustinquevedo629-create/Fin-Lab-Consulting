@@ -50,6 +50,19 @@
   .step.fail{border-color:#f1c6c0;background:#fdf1ef}
   .note{background:var(--gold-soft);border-left:4px solid var(--gold);padding:10px 14px;border-radius:6px;margin-top:12px;font-size:14px}
   a{color:#8a6412}
+  .chart{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:12px}
+  .chart svg{width:100%;height:auto;display:block}
+  .ch-t{font-weight:600;font-size:14px;margin-bottom:8px}
+  .charts2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
+  .charts2 .chart{margin-top:12px}
+  .sx{font-size:11px;fill:#6b7280} .sv{font-size:11px;fill:#16181d;font-weight:600}
+  .hb{display:grid;grid-template-columns:minmax(120px,32%) 1fr 70px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+  .hb-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hb-tr{position:relative;height:14px}
+  .hb-b{height:14px;background:#a9791c;border-radius:0 4px 4px 0;cursor:default}
+  .hb-ref{position:absolute;top:-3px;bottom:-3px;border-left:2px dashed #6b7280;z-index:1}
+  .hb-v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  #tip{position:fixed;display:none;background:#111;color:#fff;font-size:12px;padding:5px 8px;border-radius:6px;pointer-events:none;z-index:9;max-width:320px}
   details summary{cursor:pointer;margin-bottom:8px}
   footer{color:var(--muted);font-size:12px;max-width:1180px;margin:0 auto;padding:0 16px 32px}
 </style>
@@ -82,6 +95,61 @@
   const pct = (a,b) => b ? Math.round(a*100/b) : 0;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fecha = iso => { if(!iso) return ''; const [y,m,d] = iso.split('-'); return `${+d}/${+m}`; };
+
+  // ---------- Gráficos (SVG/HTML sin dependencias) ----------
+  const C1 = '#a9791c', GRID = '#e5e7eb', INK2 = '#6b7280';
+  const fmtN = n => Math.round(n).toLocaleString('es-AR');
+  // Barras horizontales: items = [[etiqueta, valor, textoTooltip?]], opts.fmt, opts.ref (línea de meta, mismo eje)
+  function hbars(items, opts = {}) {
+    const fmt = opts.fmt || fmtN;
+    const max = opts.max || Math.max(1, ...items.map(i => i[1]), opts.ref || 0);
+    const ref = opts.ref != null ? `<div class="hb-ref" style="left:${opts.ref / max * 100}%" title="Meta ${fmt(opts.ref)}"></div>` : '';
+    return `<div class="chart"><div class="ch-t">${opts.title || ''}</div>${items.map(i => `
+      <div class="hb"><div class="hb-l">${esc(i[0])}</div><div class="hb-tr">${ref}<div class="hb-b" style="width:${Math.max(0.5, i[1] / max * 100)}%" data-tip="${esc(i[0])}: ${esc(i[2] || fmt(i[1]))}"></div></div><div class="hb-v">${fmt(i[1])}</div></div>`).join('')}
+      ${opts.ref != null ? `<div class="small">Línea punteada: meta ${fmt(opts.ref)}</div>` : ''}${opts.note ? `<div class="small">${opts.note}</div>` : ''}</div>`;
+  }
+  // Columnas por fecha/categoría: items = [[x, valor]]
+  function cols(items, opts = {}) {
+    const fmt = opts.fmt || fmtN, W = 380, H = opts.h || 190, pl = 4, pb = 20, pt = 16;
+    const max = Math.max(1, ...items.map(i => i[1])), n = items.length, bw = (W - pl * 2) / n, w = Math.max(2, Math.min(36, bw - 2));
+    const bars = items.map((it, i) => {
+      const h = it[1] / max * (H - pb - pt), x = pl + i * bw + (bw - w) / 2, y = H - pb - h, r = Math.min(4, w / 2, h);
+      const path = h > 0 ? `M${x},${H - pb}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${H - pb}Z` : '';
+      const showX = n <= 12 || i % Math.ceil(n / 11) === 0;
+      return `<g><rect x="${pl + i * bw}" y="${pt}" width="${bw}" height="${H - pb - pt}" fill="transparent" data-tip="${esc(it[0])}: ${esc(fmt(it[1]))}"/>
+        ${path ? `<path d="${path}" fill="${C1}" pointer-events="none"/>` : ''}
+        ${it[1] && (opts.labels !== false) ? `<text x="${x + w / 2}" y="${y - 4}" text-anchor="middle" class="sv">${esc(fmt(it[1]))}</text>` : ''}
+        ${showX ? `<text x="${x + w / 2}" y="${H - 6}" text-anchor="middle" class="sx">${esc(it[0])}</text>` : ''}</g>`;
+    }).join('');
+    return `<div class="chart"><div class="ch-t">${opts.title || ''}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.title || '')}">
+      <line x1="${pl}" x2="${W - pl}" y1="${H - pb}" y2="${H - pb}" stroke="${GRID}"/>${bars}</svg>${opts.note ? `<div class="small">${opts.note}</div>` : ''}</div>`;
+  }
+  // Línea acumulada con meta: items = [[x, valor]]
+  function linea(items, opts = {}) {
+    const fmt = opts.fmt || fmtN, W = 1100, H = 280, pl = 64, pr = 16, pt = 22, pb = 24;
+    const max = Math.max(opts.ref || 0, ...items.map(i => i[1])) * 1.05, n = items.length;
+    const X = i => pl + i * (W - pl - pr) / Math.max(1, n - 1), Y = v => pt + (1 - v / max) * (H - pt - pb);
+    const pts = items.map((it, i) => `${X(i)},${Y(it[1])}`).join(' ');
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => max / 1.05 * f);
+    const last = items[n - 1];
+    return `<div class="chart"><div class="ch-t">${opts.title || ''}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.title || '')}">
+      ${ticks.map(t => `<line x1="${pl}" x2="${W - pr}" y1="${Y(t)}" y2="${Y(t)}" stroke="${GRID}"/><text x="${pl - 6}" y="${Y(t) + 4}" text-anchor="end" class="sx">${esc(fmt(t))}</text>`).join('')}
+      ${opts.ref ? `<line x1="${pl}" x2="${W - pr}" y1="${Y(opts.ref)}" y2="${Y(opts.ref)}" stroke="${INK2}" stroke-dasharray="5 4"/><text x="${W - pr}" y="${Y(opts.ref) - 6}" text-anchor="end" class="sv">Meta ${esc(fmt(opts.ref))}</text>` : ''}
+      <polyline points="${pts}" fill="none" stroke="${C1}" stroke-width="2" stroke-linejoin="round"/>
+      ${items.map((it, i) => `<circle cx="${X(i)}" cy="${Y(it[1])}" r="${i === n - 1 ? 4 : 0}" fill="${C1}" stroke="#fff" stroke-width="2"/><rect x="${X(i) - (W - pl - pr) / n / 2}" y="${pt}" width="${(W - pl - pr) / n}" height="${H - pt - pb}" fill="transparent" data-tip="${esc(it[0])}: ${esc(fmt(it[1]))}"/>`).join('')}
+      <text x="${X(n - 1) - 8}" y="${Y(last[1]) - 10}" text-anchor="end" class="sv">${esc(fmt(last[1]))}</text>
+      ${items.map((it, i) => i % Math.ceil(n / 11) === 0 || i === n - 1 ? `<text x="${X(i)}" y="${H - 6}" text-anchor="middle" class="sx">${esc(it[0])}</text>` : '').join('')}
+    </svg>${opts.note ? `<div class="small">${opts.note}</div>` : ''}</div>`;
+  }
+  const grid2 = (...c) => `<div class="charts2">${c.join('')}</div>`;
+  // Tooltip compartido
+  const tipEl = document.createElement('div'); tipEl.id = 'tip'; document.body.appendChild(tipEl);
+  document.addEventListener('mousemove', e => {
+    const t = e.target.closest && e.target.closest('[data-tip]');
+    if (!t) { tipEl.style.display = 'none'; return; }
+    tipEl.textContent = t.getAttribute('data-tip'); tipEl.style.display = 'block';
+    tipEl.style.left = Math.min(window.innerWidth - tipEl.offsetWidth - 8, e.clientX + 12) + 'px'; tipEl.style.top = (e.clientY + 14) + 'px';
+  });
 
   $('#sub').textContent = `Diciembre 2026 · datos al ${D.corte} · meta ${usd(D.meta)} de cash collected`;
 
@@ -193,15 +261,6 @@
     </div>
     <div class="progress" aria-label="Avance de la meta"><div style="width:${Math.min(100, pct(k.cash, D.meta))}%"></div></div>
 
-    <h2>Indicadores contra las metas</h2>
-    <p class="lead">La asistencia es la etapa que más se cae. De las agendas confirmadas asistió el ${pct(conf[0], conf[1])}% (${conf[0]} de ${conf[1]}); de las no confirmadas, el ${pct(noc[0], noc[1])}% (${noc[0]} de ${noc[1]}).</p>
-    <div class="kpis">
-      ${kpi(asistP + '%', `Asistencia (${k.asistieron} de ${k.agendas})`, `Meta ${m.asistencia}% o más`, est(asistP, m.asistencia))}
-      ${kpi(ofP + '%', `Oferta sobre asistidas (${k.ofertas} de ${k.asistieron})`, `Meta ${m.oferta}% o más`, est(ofP, m.oferta))}
-      ${kpi(ciP + '%', `Cierre sobre asistidas (${k.ventas} de ${k.asistieron})`, `Meta ${m.cierre[0]}% a ${m.cierre[1]}%`, est(ciP, m.cierre[0]))}
-      ${kpi(coP + '%', 'Cobrado sobre vendido', `Meta ${m.cobrado}% o más`, est(coP, m.cobrado))}
-    </div>
-
     <h2>Embudo completo: de lead a venta</h2>
     <div class="card"><table class="funnel"><tbody>${rowsF}</tbody></table>
       <p class="small">Leads, respuestas y conversaciones: GoHighLevel del 1 al 18 de diciembre. Pre-callings desde el 11/12, cuando empezó Carlos IA. Agendas, asistencia, ofertas y ventas: tracker comercial.</p></div>
@@ -230,6 +289,10 @@
   const totCob = V.cobrar.reduce((a, c) => ({rev: a.rev + c.revenue, cash: a.cash + c.cash}), {rev: 0, cash: 0});
   const op = V.oportunidades, sg = V.seguimientos, pc = V.precallings.total, pe = V.pendientes;
   const totObj = V.objeciones.reduce((a, o) => a + o[1], 0);
+  let acc = 0; const acumulado = V.diario.map(d => [fdia(d[0]), acc += d[10]]);
+  const dia = i => V.diario.map(d => [fdia(d[0]), d[i]]);
+  const usdK = n => n >= 1000 ? '$' + (Math.round(n / 100) / 10).toLocaleString('es-AR') + 'k' : usd(n);
+  const pctF = v => p1(v);
   $('#ventas-todo').innerHTML = `
     <h2>Dashboard general del tracker comercial</h2>
     <p class="lead">Todos los números de la hoja "Dashboard General" de diciembre. Cuentan las 45 agendas totales del mes (el recorrido de arriba usa solo las ${k.agendas} con asistencia cargada).</p>
@@ -248,14 +311,29 @@
       ${kpi(p1(dg.cobro), '% cobro (cash sobre revenue)', `Meta ${m.cobrado}% o más`, est(dg.cobro, m.cobrado))}
     </div>
 
+    <h2>Gráficos del mes</h2>
+    ${linea(acumulado, {title: 'Cash collected acumulado contra la meta', fmt: usd, ref: dg.meta, note: `Al ritmo actual falta ${usd(dg.meta - dg.cash)} para la meta.`})}
+    ${grid2(cols(dia(10), {title: 'Cash cobrado por día', fmt: usdK}), cols(dia(11), {title: 'Revenue vendido por día', fmt: usdK}),
+            cols(dia(6), {title: 'Agendas con closer por día'}), cols(dia(7), {title: 'Agendas asistidas por día'}),
+            cols(dia(1), {title: 'Llamadas por día', labels: false}), cols(dia(2), {title: 'Respuestas por día', labels: false}))}
+
     <h2>Embudo del equipo de ventas</h2>
     <div class="card"><table class="funnel"><tbody>${V.embudo.map(e => `<tr><td class="lbl">${esc(e[0])}</td><td class="n">${num(e[1])}</td><td style="width:60%"><div class="bar" style="width:${Math.max(0.4, e[1] / maxE * 100)}%"></div></td></tr>`).join('')}</tbody></table></div>
+    ${hbars(V.conversiones.map(c => [c[0], c[1]]), {title: 'Conversión entre etapas (%)', fmt: pctF, max: 100})}
     ${tabla(['Conversión entre etapas', '%', 'Meta'], V.conversiones.map(c => [esc(c[0]), `<span class="${metaDe[c[0]] ? est(c[1], metaDe[c[0]]) : ''}">${p1(c[1])}</span>`, metaDe[c[0]] ? metaDe[c[0]] + '% o más' : '—']))}
 
     <h2>Por closer</h2>
     ${tabla(['Closer', 'Cash', 'Revenue', 'Cierres', 'AOV', 'Ofertas', 'Asistidas', 'Agendas', '% cierre s/ asist.', '% cierre s/ total', '% cobro'],
       V.closers.map(c => [esc(c.nombre), usd(c.cash), usd(c.revenue), c.cierres, usd(c.aov), c.ofertas, c.asistidas, c.agendas, p1(c.cierre_asist), p1(c.cierre_tot), p1(c.cobro)]),
       `Agendas compartidas entre setters: ${V.compartidas}. Strikes: sin cargar.`)}
+
+    <h2>Comparación entre setters</h2>
+    ${grid2(hbars(S.map(s => [s.nombre, s.cash]), {title: 'Cash collected', fmt: usd, ref: S[0].meta}),
+            hbars(S.map(s => [s.nombre, s.asistencia]), {title: '% asistencia', fmt: pctF, max: 100, ref: m.asistencia}),
+            hbars(S.map(s => [s.nombre, s.ofertas_asist]), {title: '% ofertas sobre asistidas', fmt: pctF, max: 100, ref: m.oferta}),
+            hbars(S.map(s => [s.nombre, s.cierre_asist]), {title: '% cierre sobre asistidas', fmt: pctF, max: 100, ref: m.cierre[0]}),
+            hbars(S.map(s => [s.nombre, s.cobro]), {title: '% cobro', fmt: pctF, max: 100, ref: m.cobrado}),
+            hbars(S.map(s => [s.nombre, s.agendas]), {title: 'Agendas totales'}))}
 
     <h2>Por setter: todas las métricas</h2>
     ${tabla(['Métrica', ...S.map(s => esc(s.nombre))], [
@@ -279,6 +357,7 @@
     ${tabla(['Profesión', '% de agendas'], V.profesion.map(t => [esc(t[0]), p1(t[1])]))}
 
     <h2>Objeciones del mes (hoja del closer)</h2>
+    ${hbars(V.objeciones.slice().sort((a, b) => b[1] - a[1]).map(o => [o[0], o[1]]), {title: 'Objeciones (cantidad de agendas)'})}
     ${tabla(['Objeción principal', 'Cantidad', '%'], V.objeciones.slice().sort((a, b) => b[1] - a[1]).map(o => [esc(o[0]), o[1], p1(totObj ? o[1] * 100 / totObj : 0)]), `Total: ${totObj} agendas con objeción cargada.`)}
 
     <h2>Registro diario</h2>
@@ -286,6 +365,8 @@
       diario.map(d => [fdia(d[0]), ...d.slice(1, 10).map(num), d[10] ? usd(d[10]) : '—', d[11] ? usd(d[11]) : '—']), 'Solo los días con algún dato cargado.')}
 
     <h2>Registro semanal</h2>
+    ${grid2(cols(V.semanal.map(d => [d[0], d[9]]), {title: 'Cierres por semana'}), cols(V.semanal.map(d => [d[0], d[10]]), {title: 'Cash por semana', fmt: usd}),
+            cols(V.semanal.map(d => [d[0], d[6]]), {title: 'Agendas asignadas por semana'}), cols(V.semanal.map(d => [d[0], d[1]]), {title: 'Llamadas por semana'}))}
     ${tabla(['Semana (lunes)', 'Llamadas', 'Respuestas', 'Conv. signif.', 'Propuestas', 'Agendas nuevas', 'Agendas asignadas', 'Asistidas', 'Ofertas', 'Cierres', 'Cash', 'Revenue'],
       V.semanal.map(d => [esc(d[0]), ...d.slice(1, 10).map(num), usd(d[10]), usd(d[11])]))}
 
@@ -308,6 +389,8 @@
       ${kpi(pc.asistieron, 'Asistieron', `${p1(pc.asistencia)} · ${pc.no_asistieron} no asistieron`, '')}${kpi(pc.cualificados, 'Cualificados', '', '')}
       ${kpi(pc.a_closer, 'Avanzaron a closer', `${p1(pc.avance)} de los que asistieron`, '')}${kpi(pc.seguimiento, 'En seguimiento', '', '')}
     </div>
+    ${grid2(hbars([['Agendados', pc.agendados], ['Confirmaron', pc.confirmaron], ['Asistieron', pc.asistieron], ['Cualificados', pc.cualificados], ['Avanzaron a closer', pc.a_closer]], {title: 'Embudo de pre-callings'}),
+            hbars(V.precallings.miembros.filter(r => r[1]).map(r => [r[0], r[4]]), {title: '% asistencia al pre-calling', fmt: pctF, max: 100, ref: m.asistencia}))}
     ${tabla(['Miembro', 'Pre-callings', 'Confirmaron', 'Asistieron', '% asistencia', 'Cualificados', 'Descualificados', 'A closer', 'En seguimiento', '% avance a closer'],
       V.precallings.miembros.map(r => [esc(r[0]), r[1], r[2], r[3], p1(r[4]), r[5], r[6], r[7], r[8], p1(r[9])]))}
 
@@ -324,6 +407,7 @@
       ${kpi(sg.total, 'Leads en seguimiento', '', '')}${kpi(sg.sin_respuesta, 'Contactados sin respuesta', '', '')}${kpi(sg.conversacion, 'En conversación', `${sg.respondio} respondieron`, '')}
       ${kpi(sg.recuperados, 'Recuperados con nueva agenda', '0% recuperados', 'ko')}${kpi(sg.no_recuperado, 'No recuperados', '', '')}${kpi(sg.sin_contactar, 'Sin contactar', '', '')}
     </div>
+    ${hbars([['Contactados sin respuesta', sg.sin_respuesta], ['No recuperados', sg.no_recuperado], ['En conversación', sg.conversacion], ['Respondió', sg.respondio], ['Sin contactar', sg.sin_contactar], ['Recuperados', sg.recuperados]], {title: 'Estado de los leads en seguimiento'})}
     ${tabla(['Miembro', 'Asignados', 'Sin contactar', 'Sin respuesta', 'Respondió', 'En conversación', 'Recuperados', 'No recuperados', 'Sin fecha de contacto'],
       sg.miembros.map(r => [esc(r[0]), ...r.slice(1)]))}
 
@@ -332,11 +416,13 @@
       ${kpi(pe.total, 'Cierres pendientes', '', '')}${kpi(pe.calientes, 'Calientes', '', '')}${kpi(pe.tibios, 'Tibios', '', '')}${kpi(pe.frios, 'Fríos', '', '')}
       ${kpi(usd(pe.cash), 'Cash posible pendiente', '', '')}
     </div>
+    ${hbars([['Calientes', pe.calientes], ['Tibios', pe.tibios], ['Fríos', pe.frios]], {title: 'Cierres pendientes por temperatura'})}
     ${tabla(['Closer', 'Lead', 'Última sesión', 'Programa', 'Cash posible', 'Temperatura', 'Objeción', 'Estado'],
       pe.detalle.map(d => [esc(d[0]), esc(d[1]), d[2] ? fecha(d[2]) : '', esc(d[3]), usd(d[4]), esc(d[5]), esc(d[6]), esc(d[7] || 'sin estado')]),
       'Leads de sesiones de agosto a octubre que siguen abiertos. Clientes con iniciales.')}
 
     <h2>Cuentas por cobrar (cuotas)</h2>
+    ${hbars(V.cobrar.filter(c => c.saldo).sort((a, b) => b.saldo - a.saldo).map(c => [c.cliente, c.saldo]), {title: 'Saldo pendiente por cliente', fmt: usd})}
     ${tabla(['Cliente', 'Programa', 'Revenue', 'Cobrado', 'Saldo', 'Próximo cobro', 'Estado'],
       V.cobrar.map(c => [esc(c.cliente), esc(c.programa), usd(c.revenue), usd(c.cash), c.saldo ? `<b>${usd(c.saldo)}</b>` : '—', fecha(c.proxima), esc(c.estado || 'sin estado')]).concat([['<b>Total</b>', '', `<b>${usd(totCob.rev)}</b>`, `<b>${usd(totCob.cash)}</b>`, `<b>${usd(totCob.rev - totCob.cash)}</b>`, '', p1(totCob.cash * 100 / totCob.rev) + ' cobrado']]),
       'Clientes de meses anteriores que pagan en cuotas (closer: Geronimo Género). Varias fechas de próximo cobro ya pasaron y no se actualizaron.')}
@@ -373,24 +459,30 @@
     </div>
 
     <h2>Embudo de leads por período</h2>
+    ${grid2(...ep.map(e => hbars([['Leads', e.leads], ['Respondieron', e.resp], ['Conv. significativa', e.conv], ['Agendas', e.agendas], ['Asistieron', e.asistieron], ['Ventas', e.ventas]], {title: e.periodo})))}
     ${tabla(['Período', 'Leads', 'Respondieron', 'Conv. signif.', 'Agendas', 'Asistieron', 'Ventas', 'Cash', '% atribuible a pieza o anuncio'],
       ep.map(e => [esc(e.periodo), num(e.leads), num(e.resp), num(e.conv), e.agendas, e.asistieron, e.ventas, usd(e.cash), e.atribuible + '%']),
       'Fuente: reporte comercial del 1 al 18 de diciembre (GoHighLevel). Un lead es un contacto que escribió al menos un mensaje.')}
 
     <h2>Semana a semana</h2>
+    ${grid2(cols(sem.map(t => ['Sem. ' + fdia(t.nombre), t.vis]), {title: 'Vistas por semana'}), cols(sem.map(t => ['Sem. ' + fdia(t.nombre), t.int]), {title: 'Interacciones por semana'}))}
     ${tabla(headG('Semana'), orgSemana, 'La flecha compara las vistas con la semana anterior. Incluye anuncios. La semana del 21 todavía no tiene métricas.')}
 
     <h2>Por red y cuenta</h2>
+    ${grid2(hbars(MK.por_cuenta.map(t => [t.nombre, t.vis]), {title: 'Vistas por cuenta'}), hbars(MK.por_cuenta.map(t => [t.nombre, t.mediana]).sort((a, b) => b[1] - a[1]), {title: 'Mediana de vistas por pieza'}))}
     ${tabla(headG('Red · cuenta'), MK.por_cuenta.map(t => filaG(t)), 'Las cuentas sin vistas cargadas (@nachoinvierte, @nachoportafolio) solo tienen interacciones en Notion.')}
 
     <h2>Por formato</h2>
+    ${grid2(hbars(MK.por_formato.map(t => [t.nombre, t.vis]), {title: 'Vistas por formato'}), hbars(MK.por_formato.map(t => [t.nombre, t.piezas]), {title: 'Piezas publicadas por formato'}))}
     ${tabla(headG('Formato'), MK.por_formato.map(t => filaG(t)))}
 
     <h2>Por ángulo de comunicación</h2>
+    ${hbars(MK.por_angulo.slice(0, 12).map(t => [t.nombre, t.vis]), {title: 'Vistas por ángulo (12 con más vistas)'})}
     ${tabla(headG('Ángulo'), MK.por_angulo.map(t => filaG(t)), 'Ángulo de cada pieza propuesto por Claude y en revisión. Los leads y ventas por ángulo están en la pestaña "Contenido que vende".')}
 
     <h2>Piezas que rindieron por encima de lo normal</h2>
     <p class="lead">Multiplicador: vistas de la pieza dividido la mediana de vistas de su misma cuenta. 2x o más es una pieza para repetir; menos de 0,5x, una para revisar.</p>
+    ${hbars(medidas.filter(p => p.mult != null).sort((a, b) => b.mult - a.mult).slice(0, 10).map(p => [`${p.tema || 'Sin tema'} (${p.cuenta || p.red})`, p.mult]), {title: 'Multiplicador contra la mediana de su cuenta (top 10)', fmt: v => v.toLocaleString('es-AR') + 'x'})}
     ${tabla(headP, medidas.filter(p => p.mult != null).sort((a, b) => b.mult - a.mult).slice(0, 15).map(pieza))}
 
     <h2>Piezas con más vistas</h2>

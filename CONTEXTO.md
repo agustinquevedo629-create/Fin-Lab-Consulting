@@ -50,6 +50,8 @@ Proyecto recién arrancado. Objetivo general: sistemas y trackers para Fin Lab C
 
 ## 4. Decisiones tomadas
 
+- (21 dic) Se quitó la sección "Indicadores contra las metas" de Ventas (a Agustín no le gustaba). Se agregaron gráficos SVG/HTML propios, sin librerías (funciones `hbars`, `cols`, `linea` en `tracker/index.html`, tooltip al pasar el mouse), en Ventas y Marketing. Objetivo siguiente: datos en tiempo real (ver §6).
+
 - (21 dic) El panel muestra TODAS las estadísticas de ventas y de marketing, no solo los KPIs principales. Multiplicador de una pieza = vistas / mediana de vistas de su misma cuenta (definición del SOP). Ventas en el panel salen de una foto del Sheet; para que se actualice solo hará falta leer el Sheet por API (cuenta de la empresa).
 
 | Fecha | Decisión | Motivo |
@@ -86,6 +88,7 @@ Documentar aquí el `scriptId` de cada proyecto y la hoja a la que está ligado.
 
 - Tracker comercial: Agustín revisa los ángulos propuestos y lo muestra al dueño. Para la versión final: conectar GoHighLevel y Notion con cuentas de la empresa (API de solo lectura), una palabra clave única por pieza, y evaluar hacer privado el repo o proteger la URL.
 - Tracker de contenido (SOP Evolve): falta seguidores nuevos y skip rate (API de Instagram vía app de Meta, con la cuenta de la empresa), leads por pieza para todas las piezas y guardar histórico semanal propio desde el día 1. Las métricas de Notion se cargan a mano en Notas ("20/12 · Alc · Vis · Int").
+- Tiempo real (propuesto 21 dic): función serverless en Vercel (`/api/...`) que lee el Sheet con una cuenta de servicio de Google (clave en variables de entorno de Vercel), GoHighLevel API v2 + webhooks, y Meta Graph API para Instagram/Facebook; histórico diario guardado aparte; proteger la URL antes de mostrar datos reales.
 - Reemplazar el `index.html` provisional por el sitio real.
 
 ---
