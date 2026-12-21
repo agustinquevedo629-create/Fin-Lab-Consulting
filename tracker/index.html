@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tracker comercial · Fin Lab Consulting</title>
+<style>
+  :root{--ink:#16181d;--muted:#6b7280;--line:#e5e7eb;--bg:#f7f6f3;--card:#fff;--gold:#c9962b;--gold-soft:#f6ecd6;--good:#1f8a4c;--bad:#c0392b;--warn:#b7791f}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  header{background:#111;color:#fff;padding:20px 24px 0}
+  header h1{margin:0;font-size:22px}
+  header p{margin:4px 0 14px;color:#cbb88f;font-size:13px}
+  nav{display:flex;gap:4px;flex-wrap:wrap}
+  nav button{background:none;border:0;color:#bbb;font:inherit;font-weight:600;padding:10px 14px;border-bottom:3px solid transparent;cursor:pointer}
+  nav button[aria-selected=true]{color:#fff;border-bottom-color:var(--gold)}
+  main{max-width:1180px;margin:0 auto;padding:20px 16px 48px}
+  section[hidden]{display:none}
+  h2{font-size:18px;margin:28px 0 6px}
+  h2:first-child{margin-top:4px}
+  .lead{color:var(--muted);margin:0 0 14px;max-width:760px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .kpi .v{font-size:26px;font-weight:700}
+  .kpi .l{color:var(--muted);font-size:13px}
+  .kpi .m{font-size:12px;margin-top:6px;font-weight:600}
+  .ok{color:var(--good)} .ko{color:var(--bad)} .mid{color:var(--warn)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:12px;overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:8px;white-space:nowrap}
+  td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  tr.hl td{background:var(--gold-soft)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:#eef0f3;white-space:nowrap}
+  .tag.seguir{background:#dff3e6;color:var(--good)} .tag.probar{background:var(--gold-soft);color:#8a6412} .tag.pausar{background:#f9e0dd;color:var(--bad)}
+  .small{font-size:12px;color:var(--muted)}
+  .bar{height:10px;background:var(--gold);border-radius:3px;min-width:2px}
+  .funnel td{padding:6px 8px}
+  .funnel .lbl{width:290px}
+  .progress{height:12px;background:#e9e5dc;border-radius:6px;overflow:hidden;margin-top:8px}
+  .progress div{height:100%;background:var(--gold)}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .filters button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+  .filters button[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
+  .steps{display:flex;gap:6px;flex-wrap:wrap}
+  .step{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:3px 7px;background:#fafafa;white-space:nowrap}
+  .step b{font-weight:600}
+  .step.done{border-color:#bfe3cb;background:#eff9f2}
+  .step.fail{border-color:#f1c6c0;background:#fdf1ef}
+  .note{background:var(--gold-soft);border-left:4px solid var(--gold);padding:10px 14px;border-radius:6px;margin-top:12px;font-size:14px}
+  a{color:#8a6412}
+  .chart{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:12px}
+  .chart svg{width:100%;height:auto;display:block}
+  .ch-t{font-weight:600;font-size:14px;margin-bottom:8px}
+  .charts2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
+  .charts2 .chart{margin-top:12px}
+  .sx{font-size:11px;fill:#6b7280} .sv{font-size:11px;fill:#16181d;font-weight:600}
+  .hb{display:grid;grid-template-columns:minmax(120px,32%) 1fr 70px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+  .hb-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hb-tr{position:relative;height:14px}
+  .hb-b{height:14px;background:#a9791c;border-radius:0 4px 4px 0;cursor:default}
+  .hb-ref{position:absolute;top:-3px;bottom:-3px;border-left:2px dashed #6b7280;z-index:1}
+  .hb-v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  #tip{position:fixed;display:none;background:#111;color:#fff;font-size:12px;padding:5px 8px;border-radius:6px;pointer-events:none;z-index:9;max-width:320px}
+  details summary{cursor:pointer;margin-bottom:8px}
+  footer{color:var(--muted);font-size:12px;max-width:1180px;margin:0 auto;padding:0 16px 32px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tracker comercial · Fin Lab Consulting</h1>
+  <p id="sub"></p>
+  <nav role="tablist">
+    <button role="tab" data-tab="embudo" aria-selected="true">Ventas</button>
+    <button role="tab" data-tab="marketing" aria-selected="false">Marketing</button>
+    <button role="tab" data-tab="contenido" aria-selected="false">Contenido que vende</button>
+    <button role="tab" data-tab="recorrido" aria-selected="false">Recorrido de cada cliente</button>
+  </nav>
+</header>
+<main>
+  <section id="embudo"></section>
+  <section id="marketing" hidden></section>
+  <section id="contenido" hidden></section>
+  <section id="recorrido" hidden></section>
+</main>
+<footer>Prototipo con datos de diciembre 2026. Fuentes: tracker comercial (Google Sheets, todas las hojas), calendario de contenido (Notion, métricas por pieza al 20/12) y reporte comercial del 1 al 18 de diciembre (GoHighLevel). Los clientes aparecen solo con iniciales.</footer>
+<script src="data.js"></script>
+<script>
+(function(){
+  const D = window.DATA;
+  const $ = s => document.querySelector(s);
+  const usd = n => '$' + Math.round(n).toLocaleString('es-AR');
+  const num = n => Math.round(n).toLocaleString('es-AR');
+  const pct = (a,b) => b ? Math.round(a*100/b) : 0;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fecha = iso => { if(!iso) return ''; const [y,m,d] = iso.split('-'); return `${+d}/${+m}`; };
+
+  // ---------- Gráficos (SVG/HTML sin dependencias) ----------
+  const C1 = '#a9791c', GRID = '#e5e7eb', INK2 = '#6b7280';
+  const fmtN = n => Math.round(n).toLocaleString('es-AR');
+  // Barras horizontales: items = [[etiqueta, valor, textoTooltip?]], opts.fmt, opts.ref (línea de meta, mismo eje)
+  function hbars(items, opts = {}) {
+    const fmt = opts.fmt || fmtN;
+    const max = opts.max || Math.max(1, ...items.map(i => i[1]), opts.ref || 0);
+    const ref = opts.ref != null ? `<div class="hb-ref" style="left:${opts.ref / max * 100}%" title="Meta ${fmt(opts.ref)}"></div>` : '';
+    return `<div class="chart"><div class="ch-t">${opts.title || ''}</div>${items.map(i => `
+      <div class="hb"><div class="hb-l">${esc(i[0])}</div><div class="hb-tr">${ref}<div class="hb-b" style="width:${Math.max(0.5, i[1] / max * 100)}%" data-tip="${esc(i[0])}: ${esc(i[2] || fmt(i[1]))}"></div></div><div class="hb-v">${fmt(i[1])}</div></div>`).join('')}
+      ${opts.ref != null ? `<div class="small">Línea punteada: meta ${fmt(opts.ref)}</div>` : ''}${opts.note ? `<div class="small">${opts.note}</div>` : ''}</div>`;
+  }
+  // Columnas por fecha/categoría: items = [[x, valor]]
+  function cols(items, opts = {}) {
+    const fmt = opts.fmt || fmtN, W = 380, H = opts.h || 190, pl = 4, pb = 20, pt = 16;
+    const max = Math.max(1, ...items.map(i => i[1])), n = items.length, bw = (W - pl * 2) / n, w = Math.max(2, Math.min(36, bw - 2));
+    const bars = items.map((it, i) => {
+      const h = it[1] / max * (H - pb - pt), x = pl + i * bw + (bw - w) / 2, y = H - pb - h, r = Math.min(4, w / 2, h);
+      const path = h > 0 ? `M${x},${H - pb}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${H - pb}Z` : '';
+      const showX = n <= 12 || i % Math.ceil(n / 11) === 0;
+      return `<g><rect x="${pl + i * bw}" y="${pt}" width="${bw}" height="${H - pb - pt}" fill="transparent" data-tip="${esc(it[0])}: ${esc(fmt(it[1]))}"/>
+        ${path ? `<path d="${path}" fill="${C1}" pointer-events="none"/>` : ''}
+        ${it[1] && (opts.labels !== false) ? `<text x="${x + w / 2}" y="${y - 4}" text-anchor="middle" class="sv">${esc(fmt(it[1]))}</text>` : ''}
+        ${showX ? `<text x="${x + w / 2}" y="${H - 6}" text-anchor="middle" class="sx">${esc(it[0])}</text>` : ''}</g>`;
+    }).join('');
+    return `<div class="chart"><div class="ch-t">${opts.title || ''}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.title || '')}">
+      <line x1="${pl}" x2="${W - pl}" y1="${H - pb}" y2="${H - pb}" stroke="${GRID}"/>${bars}</svg>${opts.note ? `<div class="small">${opts.note}</div>` : ''}</div>`;
+  }
+  // Línea acumulada con meta: items = [[x, valor]]
+  function linea(items, opts = {}) {
+    const fmt = opts.fmt || fmtN, W = 1100, H = 280, pl = 64, pr = 16, pt = 22, pb = 24;
+    const max = Math.max(opts.ref || 0, ...items.map(i => i[1])) * 1.05, n = items.length;
+    const X = i => pl + i * (W - pl - pr) / Math.max(1, n - 1), Y = v => pt + (1 - v / max) * (H - pt - pb);
+    const pts = items.map((it, i) => `${X(i)},${Y(it[1])}`).join(' ');
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => max / 1.05 * f);
+    const last = items[n - 1];
+    return `<div class="chart"><div class="ch-t">${opts.title || ''}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.title || '')}">
+      ${ticks.map(t => `<line x1="${pl}" x2="${W - pr}" y1="${Y(t)}" y2="${Y(t)}" stroke="${GRID}"/><text x="${pl - 6}" y="${Y(t) + 4}" text-anchor="end" class="sx">${esc(fmt(t))}</text>`).join('')}
+      ${opts.ref ? `<line x1="${pl}" x2="${W - pr}" y1="${Y(opts.ref)}" y2="${Y(opts.ref)}" stroke="${INK2}" stroke-dasharray="5 4"/><text x="${W - pr}" y="${Y(opts.ref) - 6}" text-anchor="end" class="sv">Meta ${esc(fmt(opts.ref))}</text>` : ''}
+      <polyline points="${pts}" fill="none" stroke="${C1}" stroke-width="2" stroke-linejoin="round"/>
+      ${items.map((it, i) => `<circle cx="${X(i)}" cy="${Y(it[1])}" r="${i === n - 1 ? 4 : 0}" fill="${C1}" stroke="#fff" stroke-width="2"/><rect x="${X(i) - (W - pl - pr) / n / 2}" y="${pt}" width="${(W - pl - pr) / n}" height="${H - pt - pb}" fill="transparent" data-tip="${esc(it[0])}: ${esc(fmt(it[1]))}"/>`).join('')}
+      <text x="${X(n - 1) - 8}" y="${Y(last[1]) - 10}" text-anchor="end" class="sv">${esc(fmt(last[1]))}</text>
+      ${items.map((it, i) => i % Math.ceil(n / 11) === 0 || i === n - 1 ? `<text x="${X(i)}" y="${H - 6}" text-anchor="middle" class="sx">${esc(it[0])}</text>` : '').join('')}
+    </svg>${opts.note ? `<div class="small">${opts.note}</div>` : ''}</div>`;
+  }
+  const grid2 = (...c) => `<div class="charts2">${c.join('')}</div>`;
+  // Tooltip compartido
+  const tipEl = document.createElement('div'); tipEl.id = 'tip'; document.body.appendChild(tipEl);
+  document.addEventListener('mousemove', e => {
+    const t = e.target.closest && e.target.closest('[data-tip]');
+    if (!t) { tipEl.style.display = 'none'; return; }
+    tipEl.textContent = t.getAttribute('data-tip'); tipEl.style.display = 'block';
+    tipEl.style.left = Math.min(window.innerWidth - tipEl.offsetWidth - 8, e.clientX + 12) + 'px'; tipEl.style.top = (e.clientY + 14) + 'px';
+  });
+
+  $('#sub').textContent = `Diciembre 2026 · datos al ${D.corte} · meta ${usd(D.meta)} de cash collected`;
+
+  // Tabs
+  document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x === b));
+    document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== b.dataset.tab);
+  }));
+
+  // ---------- Contenido ----------
+  const k = D.kpis;
+  const maxLeads = Math.max(...D.contenido.map(p => p.leads));
+  const tagClass = s => s === 'Seguir publicando' ? 'seguir' : s === 'Probar de nuevo' ? 'probar' : s === 'Poca respuesta' ? 'pausar' : '';
+  const rowsPiezas = D.contenido.map(p => `
+    <tr class="${p.ventas ? 'hl' : ''}">
+      <td><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.tema)}</a><div class="small">Palabra: ${esc(p.palabra)}</div></td>
+      <td>${esc(p.angulo)}${p.inferido ? ' <span class="small">(a confirmar)</span>' : ''}<div class="small">${esc(p.categoria)}</div></td>
+      <td class="n">${num(p.leads)}<div class="bar" style="width:${Math.max(2, p.leads/maxLeads*90)}px;margin-left:auto"></div></td>
+      <td class="n">${p.conv}</td><td class="n">${p.pre}</td><td class="n">${p.agendas}</td><td class="n">${p.ventas}</td><td class="n">${p.cash ? usd(p.cash) : '—'}</td>
+      <td><span class="tag ${tagClass(p.senal)}">${esc(p.senal)}</span></td>
+    </tr>`).join('');
+  const rowsAng = D.angulos.map(a => `
+    <tr class="${a.ventas ? 'hl' : ''}">
+      <td>${esc(a.angulo)}<div class="small">${esc(a.categoria)}</div></td>
+      <td class="n">${a.publicadas}</td><td class="n">${a.piezas_con_leads}</td><td class="n">${num(a.leads)}</td>
+      <td class="n">${a.pre}</td><td class="n">${a.agendas}</td><td class="n">${a.ventas}</td><td class="n">${a.cash ? usd(a.cash) : '—'}</td>
+    </tr>`).join('');
+  const totVentas = D.origen_ventas.reduce((s,o) => s + o[2], 0);
+  const rowsOrigen = D.origen_ventas.map(o => `<tr><td>${esc(o[0])}</td><td class="n">${o[1]}</td><td class="n">${usd(o[2])}</td>
+      <td><div class="bar" style="width:${Math.max(2, o[2]/totVentas*220)}px"></div></td></tr>`).join('');
+  const fm = D.fuera_matriz;
+  $('#contenido').innerHTML = `
+    <h2>Qué piezas traen agendas y ventas</h2>
+    <p class="lead">El reel "Broker" (ángulo Venezuela) es la única pieza con una venta atribuida: 260 leads, 4 agendas con closer y ${usd(4000)} cobrados. Solo se pueden atribuir las piezas que el lead comentó; el resto de los leads entra por DM o WhatsApp sin decir qué vio.</p>
+    <div class="card"><table>
+      <thead><tr><th>Pieza</th><th>Ángulo</th><th class="n">Leads</th><th class="n">Conv. signif.</th><th class="n">Pre-callings</th><th class="n">Agendas closer</th><th class="n">Ventas</th><th class="n">Cash</th><th>Señal</th></tr></thead>
+      <tbody>${rowsPiezas}</tbody></table>
+      <p class="small">Leads del 1 al 18 de diciembre que comentaron cada pieza. "Seguir publicando": trajo ventas. "Probar de nuevo": trae pre-callings pero todavía no ventas.</p>
+    </div>
+
+    <h2>Ángulos de comunicación</h2>
+    <p class="lead">En diciembre se publicaron ${D.piezas_dic} piezas. Los ángulos más publicados son los testimonios (${D.angulos.find(a=>a.codigo==='A20')?.publicadas || 0} piezas) y Venezuela (${D.angulos.find(a=>a.codigo==='A18')?.publicadas || 0}). Con un solo mes y una venta atribuida, todavía no alcanza para declarar un ángulo ganador: hace falta medir cada pieza con su propia palabra clave.</p>
+    <div class="card"><table>
+      <thead><tr><th>Ángulo</th><th class="n">Piezas publicadas</th><th class="n">Piezas con leads medidos</th><th class="n">Leads</th><th class="n">Pre-callings</th><th class="n">Agendas closer</th><th class="n">Ventas</th><th class="n">Cash</th></tr></thead>
+      <tbody>${rowsAng}</tbody></table>
+      <p class="small">Además: ${fm['T-STAV'] + fm['T-OPC']} piezas de trading y opciones que no tienen ángulo en la Matriz, y ${fm.SIN + fm.NO} borradores sin tema. Ángulo de cada pieza propuesto por Claude y en revisión.</p>
+    </div>
+
+    <h2>De dónde vinieron las ${k.ventas} ventas</h2>
+    <div class="card"><table>
+      <thead><tr><th>Origen</th><th class="n">Ventas</th><th class="n">Cash</th><th></th></tr></thead>
+      <tbody>${rowsOrigen}</tbody></table>
+      <p class="small">Trazabilidad: del 1 al 10 de diciembre se pudo atribuir a una pieza o anuncio el ${D.embudo_periodos[0].atribuible}% de los leads; del 11 al 18, el ${D.embudo_periodos[1].atribuible}%.</p>
+    </div>`;
+
+  // ---------- Recorrido ----------
+  const step = (label, val, state) => `<span class="step ${state||''}"><b>${label}</b> ${esc(val)}</span>`;
+  function renderRecorrido(filtro){
+    let rows = D.recorrido.slice().sort((a,b) => b.agenda.localeCompare(a.agenda) || b.id - a.id);
+    if (filtro === 'ventas') rows = rows.filter(r => r.cash > 0);
+    if (filtro === 'pieza') rows = rows.filter(r => r.pieza);
+    const html = rows.map(r => {
+      const asist = r.asistio === true ? step('Sesión', fecha(r.agenda) + ' · asistió', 'done') : r.asistio === false ? step('Sesión', fecha(r.agenda) + ' · no asistió', 'fail') : step('Sesión', fecha(r.agenda) + ' · pendiente');
+      const cierre = r.cash > 0 ? step('Venta', `${r.programa} · ${usd(r.cash)} de ${usd(r.revenue)}`, 'done') : r.oferta ? step('Oferta', 'sin pago' + (r.objecion ? ' · ' + r.objecion : ''), 'fail') : '';
+      return `<tr class="${r.cash > 0 ? 'hl' : ''}">
+        <td style="white-space:nowrap"><b>${esc(r.lead)}</b></td>
+        <td>${esc(r.origen)}${r.pieza ? `<div class="small"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.pieza)}</a></div><div class="small">Ángulo: ${esc(r.angulo)}</div>` : ''}</td>
+        <td><div class="steps">${step('Setter', r.setter)}${r.precalling ? step('Pre-calling', fecha(r.precalling) + ' · ' + (r.precalling_res || 'sin resultado'), r.precalling_res.startsWith('Avanzó') ? 'done' : '') : ''}${step('Closer', r.closer)}${(r.confirmada == null ? step('Confirmación', 'sin cargar') : step('Confirmación', r.confirmada ? 'sí' : 'no', r.confirmada ? 'done' : 'fail'))}${asist}${cierre}</div></td>
+      </tr>`;}).join('');
+    $('#tabla-recorrido').innerHTML = html || '<tr><td colspan="3">Sin resultados</td></tr>';
+  }
+  $('#recorrido').innerHTML = `
+    <h2>Recorrido de cada cliente</h2>
+    <p class="lead">Cada fila es una agenda con closer de diciembre: de dónde vino el lead, con qué setter habló, su pre-calling, la sesión y el resultado.</p>
+    <div class="filters" role="group" aria-label="Filtro">
+      <button data-f="todas" aria-pressed="true">Todas (${D.recorrido.length})</button>
+      <button data-f="ventas" aria-pressed="false">Solo ventas (${D.recorrido.filter(r=>r.cash>0).length})</button>
+      <button data-f="pieza" aria-pressed="false">Con pieza de contenido (${D.recorrido.filter(r=>r.pieza).length})</button>
+    </div>
+    <div class="card"><table><thead><tr><th>Lead</th><th>Cómo llegó</th><th>Recorrido</th></tr></thead><tbody id="tabla-recorrido"></tbody></table></div>`;
+  document.querySelectorAll('.filters button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.filters button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    renderRecorrido(b.dataset.f);
+  }));
+  renderRecorrido('todas');
+
+  // ---------- Embudo ----------
+  const m = D.metas;
+  const asistP = pct(k.asistieron, k.agendas), ofP = pct(k.ofertas, k.asistieron), ciP = pct(k.ventas, k.asistieron), coP = pct(k.cash, k.revenue);
+  const est = (v, meta) => v >= meta ? 'ok' : v >= meta * 0.85 ? 'mid' : 'ko';
+  const kpi = (v, l, meta, cls) => `<div class="kpi"><div class="v ${cls}">${v}</div><div class="l">${l}</div><div class="m ${cls}">${meta}</div></div>`;
+  const maxF = D.embudo[0][1];
+  const rowsF = D.embudo.map((e, i) => {
+    const prev = i ? D.embudo[i-1][1] : null;
+    return `<tr><td class="lbl">${esc(e[0])}</td><td class="n">${num(e[1])}</td>
+      <td style="width:55%"><div class="bar" style="width:${Math.max(0.4, e[1]/maxF*100)}%"></div></td>
+      <td class="n small">${prev ? pct(e[1], prev) + '% de la etapa anterior' : ''}</td></tr>`;}).join('');
+  const rowsSet = D.setters.filter(s => s.agendas || s.pre).map(s => `<tr>
+      <td>${esc(s.setter)}</td><td class="n">${s.pre}</td><td class="n">${s.pre_cargados ? pct(s.pre_asistieron, s.pre_cargados) + '%' : '—'}</td><td class="n">${s.pre_a_closer}</td>
+      <td class="n">${s.agendas}</td><td class="n">${pct(s.asistieron, s.agendas)}%</td><td class="n">${s.ventas}</td><td class="n">${pct(s.ventas, s.asistieron)}%</td><td class="n">${usd(s.cash)}</td></tr>`).join('');
+  const rowsObj = D.objeciones.map(o => `<tr><td>${esc(o[0])}</td><td class="n">${o[1]}</td></tr>`).join('');
+  const conf = k.asistencia_confirmadas, noc = k.asistencia_no_confirmadas;
+  $('#embudo').innerHTML = `
+    <div id="avance"></div>
+
+    <h2>Embudo completo: de lead a venta</h2>
+    <div class="card"><table class="funnel"><tbody>${rowsF}</tbody></table>
+      <p class="small">Leads, respuestas y conversaciones: GoHighLevel del 1 al 18 de diciembre. Pre-callings desde el 11/12, cuando empezó Carlos IA. Agendas, asistencia, ofertas y ventas: tracker comercial.</p></div>
+
+    <h2>Por setter (agendas del recorrido)</h2>
+    <div class="card"><table>
+      <thead><tr><th>Setter</th><th class="n">Pre-callings</th><th class="n">Asistencia pre-calling</th><th class="n">Pasaron a closer</th><th class="n">Agendas closer</th><th class="n">Asistencia</th><th class="n">Ventas</th><th class="n">Cierre s/ asistidas</th><th class="n">Cash</th></tr></thead>
+      <tbody>${rowsSet}</tbody></table>
+      <p class="small">Closer: Geronimo Género en todas las sesiones. Pre-callings sin asignar: ${D.pre.sin_asignar} de ${D.pre.agendados}.</p></div>
+
+    <h2>Objeciones en sesiones sin venta (según el recorrido)</h2>
+    <div class="card"><table><thead><tr><th>Objeción</th><th class="n">Sesiones</th></tr></thead><tbody>${rowsObj}</tbody></table></div>
+    <div id="ventas-todo"></div>`;
+
+  // ---------- Ventas: todas las hojas del tracker comercial ----------
+  const p1 = v => (v == null ? '—' : (Math.round(v * 10) / 10).toLocaleString('es-AR') + '%');
+  const tabla = (heads, rows, foot) => `<div class="card"><table><thead><tr>${heads.map((h, i) => `<th class="${i ? 'n' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${i ? 'n' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>${foot ? `<p class="small">${foot}</p>` : ''}</div>`;
+  const fdia = iso => { const [y, mm, dd] = iso.split('-'); return `${+dd}/${+mm}`; };
+  let V = D.ventas;
+  function renderVentas() {
+  const dv = V.dashboard;
+  $('#avance').innerHTML = `
+    <h2>Avance contra la meta del mes</h2>
+    <p class="small" id="estado-datos">${V.actualizado ? `<b class="ok">● En vivo</b> desde el Google Sheet · actualizado ${esc(new Date(V.actualizado).toLocaleString('es-AR', {day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false}))} · se refresca cada 2 minutos` : `Foto del Google Sheet al ${esc(D.corte)}`}</p>
+    <div class="kpis">
+      ${kpi(usd(dv.cash), 'Cash collected', `${pct(dv.cash, dv.meta)}% de ${usd(dv.meta)}`, '')}
+      ${kpi(usd(dv.revenue), 'Revenue vendido', `${dv.cierres} ventas`, '')}
+      ${kpi(usd(dv.revenue - dv.cash), 'Pendiente de cobro', 'cuotas por cobrar', '')}
+    </div>
+    <div class="progress" aria-label="Avance de la meta"><div style="width:${Math.min(100, pct(dv.cash, dv.meta))}%"></div></div>`;
+  const dg = V.dashboard;
+  const metaDe = {'Asistencia': m.asistencia, 'Ofertas sobre asistidas': m.oferta, 'Cierre sobre asistidas': m.cierre[0]};
+  const maxE = V.embudo[0][1];
+  const S = V.setters;
+  const filaS = (l, f) => [l, ...S.map(f)];
+  const diario = V.diario.filter(d => d.slice(1).some(x => x));
+  const totCob = V.cobrar.reduce((a, c) => ({rev: a.rev + c.revenue, cash: a.cash + c.cash}), {rev: 0, cash: 0});
+  const op = V.oportunidades, sg = V.seguimientos, pc = V.precallings.total, pe = V.pendientes;
+  const totObj = V.objeciones.reduce((a, o) => a + o[1], 0);
+  let acc = 0; const acumulado = V.diario.map(d => [fdia(d[0]), acc += d[10]]);
+  const dia = i => V.diario.map(d => [fdia(d[0]), d[i]]);
+  const usdK = n => n >= 1000 ? '$' + (Math.round(n / 100) / 10).toLocaleString('es-AR') + 'k' : usd(n);
+  const pctF = v => p1(v);
+  $('#ventas-todo').innerHTML = `
+    <h2>Dashboard general del tracker comercial</h2>
+    <p class="lead">Todos los números de la hoja "Dashboard General" de ${esc(V.mes || "diciembre 2026")}. Cuentan las ${dg.agendas} agendas totales del mes (el recorrido de arriba usa solo las ${k.agendas} con asistencia cargada).</p>
+    <div class="kpis">
+      ${kpi(usd(dg.cash), 'Cash collected', `${p1(dg.cash * 100 / dg.meta)} de ${usd(dg.meta)} · faltan ${usd(dg.meta - dg.cash)}`, '')}
+      ${kpi(usd(dg.revenue), 'Revenue', `${dg.cierres} cierres`, '')}
+      ${kpi(usd(dg.aov), 'AOV promedio (cash por venta)', '', '')}
+      ${kpi(dg.cierres, 'Cierres', '', '')}
+      ${kpi(dg.ofertas, 'Ofertas realizadas', '', '')}
+      ${kpi(dg.asistidas, 'Agendas asistidas', '', '')}
+      ${kpi(dg.agendas, 'Agendas totales', '', '')}
+      ${kpi(dg.propuestas, 'Propuestas de agenda', '', '')}
+      ${kpi(p1(dg.asistencia), '% asistencia', `Meta ${m.asistencia}% o más`, est(dg.asistencia, m.asistencia))}
+      ${kpi(p1(dg.cierre_asistidas), '% cierre sobre asistidas', `Meta ${m.cierre[0]}% a ${m.cierre[1]}%`, est(dg.cierre_asistidas, m.cierre[0]))}
+      ${kpi(p1(dg.cierre_totales), '% cierre sobre agendas totales', '', '')}
+      ${kpi(p1(dg.cobro), '% cobro (cash sobre revenue)', `Meta ${m.cobrado}% o más`, est(dg.cobro, m.cobrado))}
+    </div>
+
+    <h2>Gráficos del mes</h2>
+    ${linea(acumulado, {title: 'Cash collected acumulado contra la meta', fmt: usd, ref: dg.meta, note: `Al ritmo actual falta ${usd(dg.meta - dg.cash)} para la meta.`})}
+    ${grid2(cols(dia(10), {title: 'Cash cobrado por día', fmt: usdK}), cols(dia(11), {title: 'Revenue vendido por día', fmt: usdK}),
+            cols(dia(6), {title: 'Agendas con closer por día'}), cols(dia(7), {title: 'Agendas asistidas por día'}),
+            cols(dia(1), {title: 'Llamadas por día', labels: false}), cols(dia(2), {title: 'Respuestas por día', labels: false}))}
+
+    <h2>Embudo del equipo de ventas</h2>
+    <div class="card"><table class="funnel"><tbody>${V.embudo.map(e => `<tr><td class="lbl">${esc(e[0])}</td><td class="n">${num(e[1])}</td><td style="width:60%"><div class="bar" style="width:${Math.max(0.4, e[1] / maxE * 100)}%"></div></td></tr>`).join('')}</tbody></table></div>
+    ${hbars(V.conversiones.map(c => [c[0], c[1]]), {title: 'Conversión entre etapas (%)', fmt: pctF, max: 100})}
+    ${tabla(['Conversión entre etapas', '%', 'Meta'], V.conversiones.map(c => [esc(c[0]), `<span class="${metaDe[c[0]] ? est(c[1], metaDe[c[0]]) : ''}">${p1(c[1])}</span>`, metaDe[c[0]] ? metaDe[c[0]] + '% o más' : '—']))}
+
+    <h2>Por closer</h2>
+    ${tabla(['Closer', 'Cash', 'Revenue', 'Cierres', 'AOV', 'Ofertas', 'Asistidas', 'Agendas', '% cierre s/ asist.', '% cierre s/ total', '% cobro'],
+      V.closers.map(c => [esc(c.nombre), usd(c.cash), usd(c.revenue), c.cierres, usd(c.aov), c.ofertas, c.asistidas, c.agendas, p1(c.cierre_asist), p1(c.cierre_tot), p1(c.cobro)]),
+      `Agendas compartidas entre setters: ${V.compartidas}. Strikes: sin cargar.`)}
+
+    <h2>Comparación entre setters</h2>
+    ${grid2(hbars(S.map(s => [s.nombre, s.cash]), {title: 'Cash collected', fmt: usd, ref: S[0].meta}),
+            hbars(S.map(s => [s.nombre, s.asistencia]), {title: '% asistencia', fmt: pctF, max: 100, ref: m.asistencia}),
+            hbars(S.map(s => [s.nombre, s.ofertas_asist]), {title: '% ofertas sobre asistidas', fmt: pctF, max: 100, ref: m.oferta}),
+            hbars(S.map(s => [s.nombre, s.cierre_asist]), {title: '% cierre sobre asistidas', fmt: pctF, max: 100, ref: m.cierre[0]}),
+            hbars(S.map(s => [s.nombre, s.cobro]), {title: '% cobro', fmt: pctF, max: 100, ref: m.cobrado}),
+            hbars(S.map(s => [s.nombre, s.agendas]), {title: 'Agendas totales'}))}
+
+    <h2>Por setter: todas las métricas</h2>
+    ${tabla(['Métrica', ...S.map(s => esc(s.nombre))], [
+      filaS('Objetivo de cash del mes', s => usd(s.meta)), filaS('Cash collected', s => usd(s.cash)), filaS('% de avance', s => p1(s.cash * 100 / s.meta)),
+      filaS('Revenue', s => usd(s.revenue)), filaS('Ventas nuevas', s => s.cierres), filaS('AOV promedio', s => usd(s.aov)),
+      filaS('Llamadas', s => num(s.llamadas)), filaS('Respuestas', s => s.respuestas), filaS('Conversaciones significativas', s => s.conv),
+      filaS('Propuestas de agenda', s => s.propuestas), filaS('Agendas nuevas', s => s.agendas_nuevas), filaS('Agendas totales', s => s.agendas),
+      filaS('Agendas asistidas', s => s.asistidas), filaS('Ofertas realizadas', s => s.ofertas),
+      filaS('% respuesta sobre llamadas', s => p1(s.resp_llam)), filaS('% conv. significativa sobre respuestas', s => p1(s.conv_resp)),
+      filaS('% propuestas sobre conv. significativas', s => p1(s.prop_conv)), filaS('% agendamiento sobre propuestas', s => p1(s.agend_prop)),
+      filaS('% agendamiento sobre conv. significativas', s => p1(s.agend_conv)), filaS('% asistencia', s => `<span class="${est(s.asistencia, m.asistencia)}">${p1(s.asistencia)}</span>`),
+      filaS('% ofertas sobre agendas totales', s => p1(s.ofertas_tot)), filaS('% ofertas sobre asistidas', s => `<span class="${est(s.ofertas_asist, m.oferta)}">${p1(s.ofertas_asist)}</span>`),
+      filaS('% cierre sobre agendas totales', s => p1(s.cierre_tot)), filaS('% cierre sobre asistidas', s => `<span class="${est(s.cierre_asist, m.cierre[0])}">${p1(s.cierre_asist)}</span>`),
+      filaS('% cobro', s => `<span class="${est(s.cobro, m.cobrado)}">${p1(s.cobro)}</span>`),
+      filaS('Leads tipo A / B / C', s => `${p1(s.tipo.A)} / ${p1(s.tipo.B)} / ${p1(s.tipo.C)}`),
+      ...Object.keys(S[0].prof).map(pr => filaS('Profesión: ' + pr, s => p1(s.prof[pr])))
+    ], 'Datos de la hoja de cada setter (mes de diciembre). Los porcentajes de respuesta y conversación de Carlos se calcularon con sus totales.')}
+
+    <h2>Perfil de los leads agendados</h2>
+    ${tabla(['Tipo de lead', '% de agendas'], V.tipo_lead.map(t => ['Tipo ' + t[0], p1(t[1])]))}
+    ${tabla(['Profesión', '% de agendas'], V.profesion.map(t => [esc(t[0]), p1(t[1])]))}
+
+    <h2>Objeciones del mes (hoja del closer)</h2>
+    ${hbars(V.objeciones.slice().sort((a, b) => b[1] - a[1]).map(o => [o[0], o[1]]), {title: 'Objeciones (cantidad de agendas)'})}
+    ${tabla(['Objeción principal', 'Cantidad', '%'], V.objeciones.slice().sort((a, b) => b[1] - a[1]).map(o => [esc(o[0]), o[1], p1(totObj ? o[1] * 100 / totObj : 0)]), `Total: ${totObj} agendas con objeción cargada.`)}
+
+    <h2>Registro diario</h2>
+    ${tabla(['Día', 'Llamadas', 'Respuestas', 'Conv. signif.', 'Propuestas', 'Agendas nuevas', 'Agendas asignadas', 'Asistidas', 'Ofertas', 'Cierres', 'Cash', 'Revenue'],
+      diario.map(d => [fdia(d[0]), ...d.slice(1, 10).map(num), d[10] ? usd(d[10]) : '—', d[11] ? usd(d[11]) : '—']), 'Solo los días con algún dato cargado.')}
+
+    <h2>Registro semanal</h2>
+    ${grid2(cols(V.semanal.map(d => [d[0], d[9]]), {title: 'Cierres por semana'}), cols(V.semanal.map(d => [d[0], d[10]]), {title: 'Cash por semana', fmt: usd}),
+            cols(V.semanal.map(d => [d[0], d[6]]), {title: 'Agendas asignadas por semana'}), cols(V.semanal.map(d => [d[0], d[1]]), {title: 'Llamadas por semana'}))}
+    ${tabla(['Semana (lunes)', 'Llamadas', 'Respuestas', 'Conv. signif.', 'Propuestas', 'Agendas nuevas', 'Agendas asignadas', 'Asistidas', 'Ofertas', 'Cierres', 'Cash', 'Revenue'],
+      V.semanal.map(d => [esc(d[0]), ...d.slice(1, 10).map(num), usd(d[10]), usd(d[11])]))}
+
+    <h2>Registro mensual</h2>
+    ${tabla(['Mes', 'Llamadas', 'Respuestas', 'Conv. signif.', 'Propuestas', 'Agendas nuevas', 'Agendas asignadas', 'Asistidas', 'Ofertas', 'Cierres', 'Cash', 'Revenue'],
+      V.mensual.map(d => [esc(d[0]), ...d.slice(1, 10).map(num), usd(d[10]), usd(d[11])]))}
+
+    <h2>Producción de agendas outbound (por setter, diciembre)</h2>
+    ${tabla(['Setter', 'Llamadas', 'Mensajes', 'Respuestas', 'Conv. signif.', 'Propuestas', 'Agendas únicas', '% respuesta'],
+      V.outbound_setter.map(s => [esc(s.setter), num(s.llamadas), num(s.mensajes), s.respuestas, s.conv, s.propuestas, s.agendas, p1(s.llamadas ? s.respuestas * 100 / s.llamadas : 0)]),
+      'Llamadas a la base (outbound). Ya no se hace cold calling; estos datos son de la primera mitad del mes.')}
+
+    <h2>Producción de agendas inbound (por setter, diciembre)</h2>
+    ${tabla(['Setter', 'Leads nuevos', 'Respuestas', 'Conv. signif.', 'Propuestas', 'Agendas', 'Seguimientos', 'Resp. a seguimiento', 'Conv. de seguimiento', 'Propuestas de seguim.', 'Agendas de seguim.'],
+      V.inbound_setter.map(s => [esc(s.setter), s.leads, s.respuestas, s.conv, s.propuestas, s.agendas, s.seguimientos, s.seg_resp, s.seg_conv, s.seg_prop, s.seg_agendas]))}
+
+    <h2>Pre-callings</h2>
+    <div class="kpis">
+      ${kpi(pc.agendados, 'Agendados', '', '')}${kpi(pc.confirmaron, 'Confirmaron', `${pc.no_confirmaron} no confirmaron`, '')}
+      ${kpi(pc.asistieron, 'Asistieron', `${p1(pc.asistencia)} · ${pc.no_asistieron} no asistieron`, '')}${kpi(pc.cualificados, 'Cualificados', '', '')}
+      ${kpi(pc.a_closer, 'Avanzaron a closer', `${p1(pc.avance)} de los que asistieron`, '')}${kpi(pc.seguimiento, 'En seguimiento', '', '')}
+    </div>
+    ${grid2(hbars([['Agendados', pc.agendados], ['Confirmaron', pc.confirmaron], ['Asistieron', pc.asistieron], ['Cualificados', pc.cualificados], ['Avanzaron a closer', pc.a_closer]], {title: 'Embudo de pre-callings'}),
+            hbars(V.precallings.miembros.filter(r => r[1]).map(r => [r[0], r[4]]), {title: '% asistencia al pre-calling', fmt: pctF, max: 100, ref: m.asistencia}))}
+    ${tabla(['Miembro', 'Pre-callings', 'Confirmaron', 'Asistieron', '% asistencia', 'Cualificados', 'Descualificados', 'A closer', 'En seguimiento', '% avance a closer'],
+      V.precallings.miembros.map(r => [esc(r[0]), r[1], r[2], r[3], p1(r[4]), r[5], r[6], r[7], r[8], p1(r[9])]))}
+
+    <h2>Oportunidades de agenda (respondieron y todavía no agendaron)</h2>
+    <div class="kpis">
+      ${kpi(op.total, 'Oportunidades', `${op.contactados} contactadas`, '')}${kpi(op.respondio, 'Respondieron', '', '')}${kpi(op.conversacion, 'Conv. significativa', '', '')}
+      ${kpi(op.propuesta, 'Propuesta de agenda', '', '')}${kpi(op.agendados, 'Agendaron', p1(op.agendados * 100 / op.total), '')}${kpi(op.dejaron, 'Dejaron de responder', '', '')}
+    </div>
+    ${tabla(['Miembro', 'Oportunidades', 'Respondió', 'Conv. signif.', 'Propuesta', 'Agendado', 'Dejó de responder', '% agendados'],
+      op.miembros.map(r => [esc(r[0]), r[1], r[2], r[3], r[4], r[5], r[6], p1(r[1] ? r[5] * 100 / r[1] : 0)]))}
+
+    <h2>Seguimientos activos (agendaron y no compraron)</h2>
+    <div class="kpis">
+      ${kpi(sg.total, 'Leads en seguimiento', '', '')}${kpi(sg.sin_respuesta, 'Contactados sin respuesta', '', '')}${kpi(sg.conversacion, 'En conversación', `${sg.respondio} respondieron`, '')}
+      ${kpi(sg.recuperados, 'Recuperados con nueva agenda', '0% recuperados', 'ko')}${kpi(sg.no_recuperado, 'No recuperados', '', '')}${kpi(sg.sin_contactar, 'Sin contactar', '', '')}
+    </div>
+    ${hbars([['Contactados sin respuesta', sg.sin_respuesta], ['No recuperados', sg.no_recuperado], ['En conversación', sg.conversacion], ['Respondió', sg.respondio], ['Sin contactar', sg.sin_contactar], ['Recuperados', sg.recuperados]], {title: 'Estado de los leads en seguimiento'})}
+    ${tabla(['Miembro', 'Asignados', 'Sin contactar', 'Sin respuesta', 'Respondió', 'En conversación', 'Recuperados', 'No recuperados', 'Sin fecha de contacto'],
+      sg.miembros.map(r => [esc(r[0]), ...r.slice(1)]))}
+
+    <h2>Cierres pendientes</h2>
+    <div class="kpis">
+      ${kpi(pe.total, 'Cierres pendientes', '', '')}${kpi(pe.calientes, 'Calientes', '', '')}${kpi(pe.tibios, 'Tibios', '', '')}${kpi(pe.frios, 'Fríos', '', '')}
+      ${kpi(usd(pe.cash), 'Cash posible pendiente', '', '')}
+    </div>
+    ${hbars([['Calientes', pe.calientes], ['Tibios', pe.tibios], ['Fríos', pe.frios]], {title: 'Cierres pendientes por temperatura'})}
+    ${tabla(['Closer', 'Lead', 'Última sesión', 'Programa', 'Cash posible', 'Temperatura', 'Objeción', 'Estado'],
+      pe.detalle.map(d => [esc(d[0]), esc(d[1]), d[2] ? fecha(d[2]) : '', esc(d[3]), usd(d[4]), esc(d[5]), esc(d[6]), esc(d[7] || 'sin estado')]),
+      'Leads de sesiones anteriores que siguen abiertos. Clientes con iniciales.')}
+
+    <h2>Cuentas por cobrar (cuotas)</h2>
+    ${hbars(V.cobrar.filter(c => c.saldo).sort((a, b) => b.saldo - a.saldo).map(c => [c.cliente, c.saldo]), {title: 'Saldo pendiente por cliente', fmt: usd})}
+    ${tabla(['Cliente', 'Programa', 'Revenue', 'Cobrado', 'Saldo', 'Próximo cobro', 'Estado'],
+      V.cobrar.map(c => [esc(c.cliente), esc(c.programa), usd(c.revenue), usd(c.cash), c.saldo ? `<b>${usd(c.saldo)}</b>` : '—', fecha(c.proxima), esc(c.estado || 'sin estado')]).concat([['<b>Total</b>', '', `<b>${usd(totCob.rev)}</b>`, `<b>${usd(totCob.cash)}</b>`, `<b>${usd(totCob.rev - totCob.cash)}</b>`, '', p1(totCob.cash * 100 / totCob.rev) + ' cobrado']]),
+      'Clientes de meses anteriores que pagan en cuotas (closer: Geronimo Género). Varias fechas de próximo cobro ya pasaron y no se actualizaron.')}
+
+    <h2>Hojas sin datos todavía</h2>
+    <div class="note">Webinars de diciembre (${V.webinars.cargados} webinars creados, sin fecha ni asistentes), Gestión de referidos (${V.referidos} referidos), Productividad por bloque horario de cada setter y Strikes: las hojas existen pero están vacías. Aparecen acá apenas el equipo las cargue.</div>`;
+
+  }
+  renderVentas();
+  // Datos en vivo: si /api/ventas responde (Google Sheet vía Apps Script), reemplaza la foto y se refresca cada 2 minutos.
+  async function cargarEnVivo() {
+    try {
+      const r = await fetch('/api/ventas', {cache: 'no-store'});
+      if (!r.ok) return;
+      const nuevo = await r.json();
+      if (!nuevo || !nuevo.dashboard) return;
+      V = nuevo; renderVentas();
+    } catch (e) { /* sin conexión en vivo: queda la foto */ }
+  }
+  if (location.protocol !== 'file:') { cargarEnVivo(); setInterval(cargarEnVivo, 120000); }
+
+  // ---------- Marketing ----------
+  const MK = D.marketing;
+  const medidas = MK.piezas.filter(p => p.vis != null);
+  const sum = (arr, f) => arr.reduce((a, x) => a + (f(x) || 0), 0);
+  const flecha = (a, b) => b == null ? '' : a > b ? ' <span class="ok">▲</span>' : a < b ? ' <span class="ko">▼</span>' : ' =';
+  const sem = MK.por_semana;
+  const filaG = (t, prev) => [esc(t.nombre), t.piezas, t.medidas, num(t.vis) + (prev ? flecha(t.vis, prev.vis) : ''), num(t.alc), num(t.int), num(t.mediana)];
+  const headG = n => [n, 'Piezas', 'Con métricas', 'Vistas', 'Alcance', 'Interacciones', 'Mediana de vistas'];
+  const pieza = p => [`<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.tema || 'Sin tema')}</a><div class="small">${fdia(p.fecha)} · ${esc(p.red)}${p.cuenta ? ' · ' + esc(p.cuenta) : ''} · ${esc(p.formato)}${p.angulo ? ' · ' + esc(p.angulo) : ''}</div>`,
+    p.vis == null ? '—' : num(p.vis), p.alc == null ? '—' : num(p.alc), p.int == null ? '—' : num(p.int), p.mult == null ? '—' : `<b class="${p.mult >= 2 ? 'ok' : p.mult < 0.5 ? 'ko' : ''}">${p.mult}x</b>`];
+  const headP = ['Pieza', 'Vistas', 'Alcance', 'Interacciones', 'Multiplicador'];
+  const ep = D.embudo_periodos;
+  const orgSemana = sem.map((t, i) => filaG(Object.assign({}, t, {nombre: 'Semana del ' + fdia(t.nombre)}), sem[i - 1]));
+  const vivos = medidas.filter(p => p.red !== 'Anuncio Meta');
+  $('#marketing').innerHTML = `
+    <h2>Resumen de marketing de diciembre</h2>
+    <p class="lead">Contenido publicado y sus métricas (Notion, cargadas al ${MK.corte_metricas}), leads que entraron (GoHighLevel, 1 al 18 de diciembre) y cuánto de eso terminó en agendas y ventas.</p>
+    <div class="kpis">
+      ${kpi(MK.piezas.length, 'Piezas publicadas', `${medidas.length} con vistas cargadas`, '')}
+      ${kpi(num(sum(medidas, p => p.vis)), 'Vistas', `${num(sum(vivos, p => p.vis))} orgánicas · ${num(sum(medidas, p => p.vis) - sum(vivos, p => p.vis))} de anuncios`, '')}
+      ${kpi(num(sum(MK.piezas, p => p.alc)), 'Alcance', 'solo piezas con alcance cargado', '')}
+      ${kpi(num(sum(MK.piezas, p => p.int)), 'Interacciones', '', '')}
+      ${kpi(num(ep[0].leads + ep[1].leads), 'Leads nuevos (1 al 18)', `${num(ep[0].resp + ep[1].resp)} respondieron`, '')}
+      ${kpi(num(ep[0].conv + ep[1].conv), 'Conversaciones significativas', '3 mensajes o más del lead', '')}
+      ${kpi(ep[0].agendas + ep[1].agendas, 'Agendas con closer', `${ep[0].ventas + ep[1].ventas} ventas · ${usd(ep[0].cash + ep[1].cash)}`, '')}
+      ${kpi(p1(V.tipo_lead[0][1]), 'Leads tipo A (cliente ideal)', 'sobre agendas totales', '')}
+    </div>
+
+    <h2>Embudo de leads por período</h2>
+    ${grid2(...ep.map(e => hbars([['Leads', e.leads], ['Respondieron', e.resp], ['Conv. significativa', e.conv], ['Agendas', e.agendas], ['Asistieron', e.asistieron], ['Ventas', e.ventas]], {title: e.periodo})))}
+    ${tabla(['Período', 'Leads', 'Respondieron', 'Conv. signif.', 'Agendas', 'Asistieron', 'Ventas', 'Cash', '% atribuible a pieza o anuncio'],
+      ep.map(e => [esc(e.periodo), num(e.leads), num(e.resp), num(e.conv), e.agendas, e.asistieron, e.ventas, usd(e.cash), e.atribuible + '%']),
+      'Fuente: reporte comercial del 1 al 18 de diciembre (GoHighLevel). Un lead es un contacto que escribió al menos un mensaje.')}
+
+    <h2>Semana a semana</h2>
+    ${grid2(cols(sem.map(t => ['Sem. ' + fdia(t.nombre), t.vis]), {title: 'Vistas por semana'}), cols(sem.map(t => ['Sem. ' + fdia(t.nombre), t.int]), {title: 'Interacciones por semana'}))}
+    ${tabla(headG('Semana'), orgSemana, 'La flecha compara las vistas con la semana anterior. Incluye anuncios. La semana del 21 todavía no tiene métricas.')}
+
+    <h2>Por red y cuenta</h2>
+    ${grid2(hbars(MK.por_cuenta.map(t => [t.nombre, t.vis]), {title: 'Vistas por cuenta'}), hbars(MK.por_cuenta.map(t => [t.nombre, t.mediana]).sort((a, b) => b[1] - a[1]), {title: 'Mediana de vistas por pieza'}))}
+    ${tabla(headG('Red · cuenta'), MK.por_cuenta.map(t => filaG(t)), 'Las cuentas sin vistas cargadas (@nachoinvierte, @nachoportafolio) solo tienen interacciones en Notion.')}
+
+    <h2>Por formato</h2>
+    ${grid2(hbars(MK.por_formato.map(t => [t.nombre, t.vis]), {title: 'Vistas por formato'}), hbars(MK.por_formato.map(t => [t.nombre, t.piezas]), {title: 'Piezas publicadas por formato'}))}
+    ${tabla(headG('Formato'), MK.por_formato.map(t => filaG(t)))}
+
+    <h2>Por ángulo de comunicación</h2>
+    ${hbars(MK.por_angulo.slice(0, 12).map(t => [t.nombre, t.vis]), {title: 'Vistas por ángulo (12 con más vistas)'})}
+    ${tabla(headG('Ángulo'), MK.por_angulo.map(t => filaG(t)), 'Ángulo de cada pieza propuesto por Claude y en revisión. Los leads y ventas por ángulo están en la pestaña "Contenido que vende".')}
+
+    <h2>Piezas que rindieron por encima de lo normal</h2>
+    <p class="lead">Multiplicador: vistas de la pieza dividido la mediana de vistas de su misma cuenta. 2x o más es una pieza para repetir; menos de 0,5x, una para revisar.</p>
+    ${hbars(medidas.filter(p => p.mult != null).sort((a, b) => b.mult - a.mult).slice(0, 10).map(p => [`${p.tema || 'Sin tema'} (${p.cuenta || p.red})`, p.mult]), {title: 'Multiplicador contra la mediana de su cuenta (top 10)', fmt: v => v.toLocaleString('es-AR') + 'x'})}
+    ${tabla(headP, medidas.filter(p => p.mult != null).sort((a, b) => b.mult - a.mult).slice(0, 15).map(pieza))}
+
+    <h2>Piezas con más vistas</h2>
+    ${tabla(headP, medidas.slice().sort((a, b) => b.vis - a.vis).slice(0, 15).map(pieza))}
+
+    <details class="card"><summary><b>Todas las piezas de diciembre (${MK.piezas.length})</b></summary>
+      <table><thead><tr>${headP.map((h, i) => `<th class="${i ? 'n' : ''}">${h}</th>`).join('')}</tr></thead>
+      <tbody>${MK.piezas.map(p => `<tr>${pieza(p).map((c, i) => `<td class="${i ? 'n' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></details>
+
+    <h2>Lo que todavía no se mide</h2>
+    <div class="note">Para tener el tracker de contenido completo faltan: <b>seguidores nuevos por semana</b> y <b>skip rate</b> (solo salen de la API de Instagram), <b>leads por pieza para todas las piezas</b> (hoy solo las que el lead comentó con palabra clave) y el <b>% de leads que son cliente ideal</b> desde el primer mensaje (hoy solo lo sabemos de los que agendaron). La hoja "Dashboard Marketing" y "Leads Inbound" del tracker están en cero: el panel usa Notion y GoHighLevel en su lugar.</div>`;
+
+})();
+</script>
+</body>
+</html>

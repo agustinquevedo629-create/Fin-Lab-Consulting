@@ -1,0 +1,6 @@
+{
+  "name": "fin-lab-consulting",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" }
+}
