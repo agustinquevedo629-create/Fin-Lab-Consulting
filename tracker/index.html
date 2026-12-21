@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tracker comercial · Fin Lab Consulting</title>
+<style>
+  :root{--ink:#16181d;--muted:#6b7280;--line:#e5e7eb;--bg:#f7f6f3;--card:#fff;--gold:#c9962b;--gold-soft:#f6ecd6;--good:#1f8a4c;--bad:#c0392b;--warn:#b7791f}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  header{background:#111;color:#fff;padding:20px 24px 0}
+  header h1{margin:0;font-size:22px}
+  header p{margin:4px 0 14px;color:#cbb88f;font-size:13px}
+  nav{display:flex;gap:4px;flex-wrap:wrap}
+  nav button{background:none;border:0;color:#bbb;font:inherit;font-weight:600;padding:10px 14px;border-bottom:3px solid transparent;cursor:pointer}
+  nav button[aria-selected=true]{color:#fff;border-bottom-color:var(--gold)}
+  main{max-width:1180px;margin:0 auto;padding:20px 16px 48px}
+  section[hidden]{display:none}
+  h2{font-size:18px;margin:28px 0 6px}
+  h2:first-child{margin-top:4px}
+  .lead{color:var(--muted);margin:0 0 14px;max-width:760px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .kpi .v{font-size:26px;font-weight:700}
+  .kpi .l{color:var(--muted);font-size:13px}
+  .kpi .m{font-size:12px;margin-top:6px;font-weight:600}
+  .ok{color:var(--good)} .ko{color:var(--bad)} .mid{color:var(--warn)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:12px;overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:8px;white-space:nowrap}
+  td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  tr.hl td{background:var(--gold-soft)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:#eef0f3;white-space:nowrap}
+  .tag.seguir{background:#dff3e6;color:var(--good)} .tag.probar{background:var(--gold-soft);color:#8a6412} .tag.pausar{background:#f9e0dd;color:var(--bad)}
+  .small{font-size:12px;color:var(--muted)}
+  .bar{height:10px;background:var(--gold);border-radius:3px;min-width:2px}
+  .funnel td{padding:6px 8px}
+  .funnel .lbl{width:290px}
+  .progress{height:12px;background:#e9e5dc;border-radius:6px;overflow:hidden;margin-top:8px}
+  .progress div{height:100%;background:var(--gold)}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .filters button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+  .filters button[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
+  .steps{display:flex;gap:6px;flex-wrap:wrap}
+  .step{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:3px 7px;background:#fafafa;white-space:nowrap}
+  .step b{font-weight:600}
+  .step.done{border-color:#bfe3cb;background:#eff9f2}
+  .step.fail{border-color:#f1c6c0;background:#fdf1ef}
+  .note{background:var(--gold-soft);border-left:4px solid var(--gold);padding:10px 14px;border-radius:6px;margin-top:12px;font-size:14px}
+  a{color:#8a6412}
+  footer{color:var(--muted);font-size:12px;max-width:1180px;margin:0 auto;padding:0 16px 32px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tracker comercial · Fin Lab Consulting</h1>
+  <p id="sub"></p>
+  <nav role="tablist">
+    <button role="tab" data-tab="contenido" aria-selected="true">Contenido que vende</button>
+    <button role="tab" data-tab="recorrido" aria-selected="false">Recorrido de cada cliente</button>
+    <button role="tab" data-tab="embudo" aria-selected="false">Embudo del equipo</button>
+  </nav>
+</header>
+<main>
+  <section id="contenido"></section>
+  <section id="recorrido" hidden></section>
+  <section id="embudo" hidden></section>
+</main>
+<footer>Prototipo con datos de diciembre 2026. Fuentes: tracker comercial (Google Sheets), calendario de contenido (Notion) y reporte comercial del 1 al 18 de diciembre (GoHighLevel). Los clientes aparecen solo con iniciales.</footer>
+<script src="data.js"></script>
+<script>
+(function(){
+  const D = window.DATA;
+  const $ = s => document.querySelector(s);
+  const usd = n => '$' + Math.round(n).toLocaleString('es-AR');
+  const num = n => Math.round(n).toLocaleString('es-AR');
+  const pct = (a,b) => b ? Math.round(a*100/b) : 0;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fecha = iso => { if(!iso) return ''; const [y,m,d] = iso.split('-'); return `${+d}/${+m}`; };
+
+  $('#sub').textContent = `Diciembre 2026 · datos al ${D.corte} · meta ${usd(D.meta)} de cash collected`;
+
+  // Tabs
+  document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x === b));
+    document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== b.dataset.tab);
+  }));
+
+  // ---------- Contenido ----------
+  const k = D.kpis;
+  const maxLeads = Math.max(...D.contenido.map(p => p.leads));
+  const tagClass = s => s === 'Seguir publicando' ? 'seguir' : s === 'Probar de nuevo' ? 'probar' : s === 'Poca respuesta' ? 'pausar' : '';
+  const rowsPiezas = D.contenido.map(p => `
+    <tr class="${p.ventas ? 'hl' : ''}">
+      <td><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.tema)}</a><div class="small">Palabra: ${esc(p.palabra)}</div></td>
+      <td>${esc(p.angulo)}${p.inferido ? ' <span class="small">(a confirmar)</span>' : ''}<div class="small">${esc(p.categoria)}</div></td>
+      <td class="n">${num(p.leads)}<div class="bar" style="width:${Math.max(2, p.leads/maxLeads*90)}px;margin-left:auto"></div></td>
+      <td class="n">${p.conv}</td><td class="n">${p.pre}</td><td class="n">${p.agendas}</td><td class="n">${p.ventas}</td><td class="n">${p.cash ? usd(p.cash) : '—'}</td>
+      <td><span class="tag ${tagClass(p.senal)}">${esc(p.senal)}</span></td>
+    </tr>`).join('');
+  const rowsAng = D.angulos.map(a => `
+    <tr class="${a.ventas ? 'hl' : ''}">
+      <td>${esc(a.angulo)}<div class="small">${esc(a.categoria)}</div></td>
+      <td class="n">${a.publicadas}</td><td class="n">${a.piezas_con_leads}</td><td class="n">${num(a.leads)}</td>
+      <td class="n">${a.pre}</td><td class="n">${a.agendas}</td><td class="n">${a.ventas}</td><td class="n">${a.cash ? usd(a.cash) : '—'}</td>
+    </tr>`).join('');
+  const totVentas = D.origen_ventas.reduce((s,o) => s + o[2], 0);
+  const rowsOrigen = D.origen_ventas.map(o => `<tr><td>${esc(o[0])}</td><td class="n">${o[1]}</td><td class="n">${usd(o[2])}</td>
+      <td><div class="bar" style="width:${Math.max(2, o[2]/totVentas*220)}px"></div></td></tr>`).join('');
+  const fm = D.fuera_matriz;
+  $('#contenido').innerHTML = `
+    <h2>Qué piezas traen agendas y ventas</h2>
+    <p class="lead">El reel "Broker" (ángulo Venezuela) es la única pieza con una venta atribuida: 260 leads, 4 agendas con closer y ${usd(4000)} cobrados. Solo se pueden atribuir las piezas que el lead comentó; el resto de los leads entra por DM o WhatsApp sin decir qué vio.</p>
+    <div class="card"><table>
+      <thead><tr><th>Pieza</th><th>Ángulo</th><th class="n">Leads</th><th class="n">Conv. signif.</th><th class="n">Pre-callings</th><th class="n">Agendas closer</th><th class="n">Ventas</th><th class="n">Cash</th><th>Señal</th></tr></thead>
+      <tbody>${rowsPiezas}</tbody></table>
+      <p class="small">Leads del 1 al 18 de diciembre que comentaron cada pieza. "Seguir publicando": trajo ventas. "Probar de nuevo": trae pre-callings pero todavía no ventas.</p>
+    </div>
+
+    <h2>Ángulos de comunicación</h2>
+    <p class="lead">En diciembre se publicaron ${D.piezas_dic} piezas. Los ángulos más publicados son los testimonios (${D.angulos.find(a=>a.codigo==='A20')?.publicadas || 0} piezas) y Venezuela (${D.angulos.find(a=>a.codigo==='A18')?.publicadas || 0}). Con un solo mes y una venta atribuida, todavía no alcanza para declarar un ángulo ganador: hace falta medir cada pieza con su propia palabra clave.</p>
+    <div class="card"><table>
+      <thead><tr><th>Ángulo</th><th class="n">Piezas publicadas</th><th class="n">Piezas con leads medidos</th><th class="n">Leads</th><th class="n">Pre-callings</th><th class="n">Agendas closer</th><th class="n">Ventas</th><th class="n">Cash</th></tr></thead>
+      <tbody>${rowsAng}</tbody></table>
+      <p class="small">Además: ${fm['T-STAV'] + fm['T-OPC']} piezas de trading y opciones que no tienen ángulo en la Matriz, y ${fm.SIN + fm.NO} borradores sin tema. Ángulo de cada pieza propuesto por Claude y en revisión.</p>
+    </div>
+
+    <h2>De dónde vinieron las ${k.ventas} ventas</h2>
+    <div class="card"><table>
+      <thead><tr><th>Origen</th><th class="n">Ventas</th><th class="n">Cash</th><th></th></tr></thead>
+      <tbody>${rowsOrigen}</tbody></table>
+      <p class="small">Trazabilidad: del 1 al 10 de diciembre se pudo atribuir a una pieza o anuncio el ${D.embudo_periodos[0].atribuible}% de los leads; del 11 al 18, el ${D.embudo_periodos[1].atribuible}%.</p>
+    </div>`;
+
+  // ---------- Recorrido ----------
+  const step = (label, val, state) => `<span class="step ${state||''}"><b>${label}</b> ${esc(val)}</span>`;
+  function renderRecorrido(filtro){
+    let rows = D.recorrido.slice().sort((a,b) => b.agenda.localeCompare(a.agenda) || b.id - a.id);
+    if (filtro === 'ventas') rows = rows.filter(r => r.cash > 0);
+    if (filtro === 'pieza') rows = rows.filter(r => r.pieza);
+    const html = rows.map(r => {
+      const asist = r.asistio === true ? step('Sesión', fecha(r.agenda) + ' · asistió', 'done') : r.asistio === false ? step('Sesión', fecha(r.agenda) + ' · no asistió', 'fail') : step('Sesión', fecha(r.agenda) + ' · pendiente');
+      const cierre = r.cash > 0 ? step('Venta', `${r.programa} · ${usd(r.cash)} de ${usd(r.revenue)}`, 'done') : r.oferta ? step('Oferta', 'sin pago' + (r.objecion ? ' · ' + r.objecion : ''), 'fail') : '';
+      return `<tr class="${r.cash > 0 ? 'hl' : ''}">
+        <td style="white-space:nowrap"><b>${esc(r.lead)}</b></td>
+        <td>${esc(r.origen)}${r.pieza ? `<div class="small"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.pieza)}</a></div><div class="small">Ángulo: ${esc(r.angulo)}</div>` : ''}</td>
+        <td><div class="steps">${step('Setter', r.setter)}${r.precalling ? step('Pre-calling', fecha(r.precalling) + ' · ' + (r.precalling_res || 'sin resultado'), r.precalling_res.startsWith('Avanzó') ? 'done' : '') : ''}${step('Closer', r.closer)}${(r.confirmada == null ? step('Confirmación', 'sin cargar') : step('Confirmación', r.confirmada ? 'sí' : 'no', r.confirmada ? 'done' : 'fail'))}${asist}${cierre}</div></td>
+      </tr>`;}).join('');
+    $('#tabla-recorrido').innerHTML = html || '<tr><td colspan="3">Sin resultados</td></tr>';
+  }
+  $('#recorrido').innerHTML = `
+    <h2>Recorrido de cada cliente</h2>
+    <p class="lead">Cada fila es una agenda con closer de diciembre: de dónde vino el lead, con qué setter habló, su pre-calling, la sesión y el resultado.</p>
+    <div class="filters" role="group" aria-label="Filtro">
+      <button data-f="todas" aria-pressed="true">Todas (${D.recorrido.length})</button>
+      <button data-f="ventas" aria-pressed="false">Solo ventas (${D.recorrido.filter(r=>r.cash>0).length})</button>
+      <button data-f="pieza" aria-pressed="false">Con pieza de contenido (${D.recorrido.filter(r=>r.pieza).length})</button>
+    </div>
+    <div class="card"><table><thead><tr><th>Lead</th><th>Cómo llegó</th><th>Recorrido</th></tr></thead><tbody id="tabla-recorrido"></tbody></table></div>`;
+  document.querySelectorAll('.filters button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.filters button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    renderRecorrido(b.dataset.f);
+  }));
+  renderRecorrido('todas');
+
+  // ---------- Embudo ----------
+  const m = D.metas;
+  const asistP = pct(k.asistieron, k.agendas), ofP = pct(k.ofertas, k.asistieron), ciP = pct(k.ventas, k.asistieron), coP = pct(k.cash, k.revenue);
+  const est = (v, meta) => v >= meta ? 'ok' : v >= meta * 0.85 ? 'mid' : 'ko';
+  const kpi = (v, l, meta, cls) => `<div class="kpi"><div class="v ${cls}">${v}</div><div class="l">${l}</div><div class="m ${cls}">${meta}</div></div>`;
+  const maxF = D.embudo[0][1];
+  const rowsF = D.embudo.map((e, i) => {
+    const prev = i ? D.embudo[i-1][1] : null;
+    return `<tr><td class="lbl">${esc(e[0])}</td><td class="n">${num(e[1])}</td>
+      <td style="width:55%"><div class="bar" style="width:${Math.max(0.4, e[1]/maxF*100)}%"></div></td>
+      <td class="n small">${prev ? pct(e[1], prev) + '% de la etapa anterior' : ''}</td></tr>`;}).join('');
+  const rowsSet = D.setters.filter(s => s.agendas || s.pre).map(s => `<tr>
+      <td>${esc(s.setter)}</td><td class="n">${s.pre}</td><td class="n">${s.pre_cargados ? pct(s.pre_asistieron, s.pre_cargados) + '%' : '—'}</td><td class="n">${s.pre_a_closer}</td>
+      <td class="n">${s.agendas}</td><td class="n">${pct(s.asistieron, s.agendas)}%</td><td class="n">${s.ventas}</td><td class="n">${pct(s.ventas, s.asistieron)}%</td><td class="n">${usd(s.cash)}</td></tr>`).join('');
+  const rowsObj = D.objeciones.map(o => `<tr><td>${esc(o[0])}</td><td class="n">${o[1]}</td></tr>`).join('');
+  const conf = k.asistencia_confirmadas, noc = k.asistencia_no_confirmadas;
+  $('#embudo').innerHTML = `
+    <h2>Avance contra la meta del mes</h2>
+    <div class="kpis">
+      ${kpi(usd(k.cash), 'Cash collected', `${pct(k.cash, D.meta)}% de ${usd(D.meta)}`, '')}
+      ${kpi(usd(k.revenue), 'Revenue vendido', `${k.ventas} ventas`, '')}
+      ${kpi(usd(k.revenue - k.cash), 'Pendiente de cobro', 'cuotas por cobrar', '')}
+    </div>
+    <div class="progress" aria-label="Avance de la meta"><div style="width:${Math.min(100, pct(k.cash, D.meta))}%"></div></div>
+
+    <h2>Indicadores contra las metas</h2>
+    <p class="lead">La asistencia es la etapa que más se cae. De las agendas confirmadas asistió el ${pct(conf[0], conf[1])}% (${conf[0]} de ${conf[1]}); de las no confirmadas, el ${pct(noc[0], noc[1])}% (${noc[0]} de ${noc[1]}).</p>
+    <div class="kpis">
+      ${kpi(asistP + '%', `Asistencia (${k.asistieron} de ${k.agendas})`, `Meta ${m.asistencia}% o más`, est(asistP, m.asistencia))}
+      ${kpi(ofP + '%', `Oferta sobre asistidas (${k.ofertas} de ${k.asistieron})`, `Meta ${m.oferta}% o más`, est(ofP, m.oferta))}
+      ${kpi(ciP + '%', `Cierre sobre asistidas (${k.ventas} de ${k.asistieron})`, `Meta ${m.cierre[0]}% a ${m.cierre[1]}%`, est(ciP, m.cierre[0]))}
+      ${kpi(coP + '%', 'Cobrado sobre vendido', `Meta ${m.cobrado}% o más`, est(coP, m.cobrado))}
+    </div>
+
+    <h2>Embudo completo del mes</h2>
+    <div class="card"><table class="funnel"><tbody>${rowsF}</tbody></table>
+      <p class="small">Leads, respuestas y conversaciones: GoHighLevel del 1 al 18 de diciembre. Pre-callings desde el 11/12, cuando empezó Carlos IA. Agendas, asistencia, ofertas y ventas: tracker comercial.</p></div>
+
+    <h2>Por setter</h2>
+    <div class="card"><table>
+      <thead><tr><th>Setter</th><th class="n">Pre-callings</th><th class="n">Asistencia pre-calling</th><th class="n">Pasaron a closer</th><th class="n">Agendas closer</th><th class="n">Asistencia</th><th class="n">Ventas</th><th class="n">Cierre s/ asistidas</th><th class="n">Cash</th></tr></thead>
+      <tbody>${rowsSet}</tbody></table>
+      <p class="small">Closer: Geronimo Género en todas las sesiones. Pre-callings sin asignar: ${D.pre.sin_asignar} de ${D.pre.agendados}.</p></div>
+
+    <h2>Objeciones en sesiones sin venta</h2>
+    <div class="card"><table><thead><tr><th>Objeción</th><th class="n">Sesiones</th></tr></thead><tbody>${rowsObj}</tbody></table></div>`;
+})();
+</script>
+</body>
+</html>
